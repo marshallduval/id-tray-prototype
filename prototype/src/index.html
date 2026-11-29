@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#005fb8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Barcode check (prototype v0.2)</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<h1>Barcode check <span class="note">prototype v0.2, rules dated 2026-11-24</span></h1>
+<p class="note">Offline ID barcode verifier. Point the camera at the PDF417 barcode on the back of a US or Canadian ID, or read a photo. Result is only <b>pass</b> or <b>look closer</b>. Always compare the card front.</p>
+<p class="note"><b>Important limit:</b> a valid signature covers only selected barcode data. California DMV says its signature does not protect the printed text or portrait. Compare the barcode fields with the card, compare the portrait with the presenter, and check the physical card's features separately. This offline tool does not check revocation or authenticate the bearer. <a href="https://www.dmv.ca.gov/portal/driver-licenses-identification-cards/digital-signature/" target="_blank" rel="noopener" style="color:var(--primary)">California DMV source</a> · <a href="https://pages.nist.gov/800-63-4/sp800-63a/ial-general/" target="_blank" rel="noopener" style="color:var(--primary)">NIST evidence-validation guidance (identity-proofing context)</a></p>
+
+<div class="actions">
+  <button id="scan" class="primary">Scan with camera</button>
+  <button id="stopScan" hidden>Stop camera</button>
+  <button id="torch" hidden>Torch</button>
+  <button type="button" id="photoBtn">Read a photo</button>
+  <input type="file" id="photo" accept="image/*" hidden>
+  <button type="button" id="devToggle" class="subtle">Developer menu</button>
+</div>
+<div class="sample-bar">
+  <span class="note" style="margin-right:8px;font-weight:600">Quick demo:</span>
+  <select id="quickSample" aria-label="Load made-up test card for instant demo">
+    <option value="">Choose a test card for instant demo…</option>
+    <option value="good">Sample 1: Consistent Washington Card (Age 36, PASS)</option>
+    <option value="future">Sample 2: Under 21 Card (Age 18, UNDER 21)</option>
+    <option value="era">Sample 3: Format older than issue date (LOOK CLOSER)</option>
+    <option value="canada">Sample 4: Canadian Card (BC date order, PASS)</option>
+    <option value="broken">Sample 5: Missing fields &amp; bad dates (LOOK CLOSER)</option>
+  </select>
+</div>
+<label id="zoomLbl" class="note" hidden>Zoom <input type="range" id="zoom" min="1" max="1" step="0.1" value="1"></label>
+<div id="cam" hidden>
+  <video id="video" playsinline muted></video>
+  <div class="cam-guide" aria-hidden="true"></div>
+</div>
+<div id="camMsg" class="note" role="status"></div>
+<div id="out"></div>
+
+
+<details id="dev" hidden><summary>Developer options</summary>
+  <div class="dev-box">
+    <h3 style="margin:4px 0 2px;font-size:1rem">Manual paste / test vectors</h3>
+    <p class="note">Paste decoded PDF417 text from an offline scanner app (for example Binary Eye on Android) or select a test card:</p>
+    <textarea id="raw" placeholder="Paste decoded PDF417 text here"></textarea>
+    <div>
+      <button id="go">Check pasted text</button>
+      <button id="clear">Clear</button>
+      <select id="sample" aria-label="Load made-up test data">
+        <option value="">Load made-up test data…</option>
+        <option value="good">Test 1: consistent card</option>
+        <option value="era">Test 2: old format, new issue date</option>
+        <option value="future">Test 3: format newer than issue date, under 21</option>
+        <option value="canada">Test 4: Canadian date order</option>
+        <option value="broken">Test 5: missing fields, bad dates</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="dev-box">
+    <h3 style="margin:4px 0 2px;font-size:1rem">Scanner engine &amp; platform</h3>
+    <p class="note"><label><input type="checkbox" id="useNative" checked> Default to Android / Chrome native reader (BarcodeDetector)</label><br>
+      <span class="note">Uses Android Chrome's hardware-accelerated BarcodeDetector for PDF417. Falls back to bundled WASM decoder automatically when unavailable.</span></p>
+  </div>
+
+  <div class="dev-box">
+    <h3 style="margin:4px 0 2px;font-size:1rem">Simulation &amp; inspection</h3>
+    <p class="note"><label>Pretend today is <input type="date" id="devToday"></label>
+      <button type="button" id="devRecheck">Re-check same barcode</button></p>
+    <p class="note"><label><input type="checkbox" id="skipCA"> Skip the California signature check (library is not loaded)</label></p>
+    <p class="note"><label><input type="checkbox" id="showCtl"> Show the raw text with control characters marked</label></p>
+  </div>
+</details>
+
+
+<script id="zx-js" src="js/zx.js"></script>
+<script id="zx-wasm" type="application/octet-stream">{{ZX_WASM}}</script>
+
+
+<script id="ca-sdk" type="text/plain">{{CA_SDK}}</script>
+
+<script id="design-eras" type="application/json">{{DESIGN_ERAS}}</script>
+<script id="ca-did" type="application/json">{{CA_DID}}</script>
+
+<script src="js/core.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

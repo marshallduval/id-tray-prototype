@@ -1,0 +1,33 @@
+:root { --ok:#1b7f3b; --look:#b3261e; --info:#5b5b5b; --cant:#8a6d00; --primary:#005fb8; }
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 12px; max-width: 760px; margin-inline: auto; line-height: 1.35; -webkit-tap-highlight-color: transparent; }
+  h1 { font-size: 1.2rem; margin: 0 0 4px; }
+  .note { font-size: .85rem; color: var(--info); }
+  textarea { width: 100%; min-height: 7rem; font-family: ui-monospace, monospace; font-size: .8rem; box-sizing: border-box; }
+  button { font-size: 1rem; min-height: 44px; padding: 8px 14px; margin: 4px 4px 4px 0; border: 1px solid #ccc; border-radius: 6px; background: #fff; cursor: pointer; touch-action: manipulation; }
+  button.primary { background: var(--primary); color: #fff; border-color: #004585; font-weight: 600; }
+  button.primary:hover, button.primary:active { background: #004ea1; }
+  button.subtle { background: #f0f0f0; border-color: #d0d0d0; }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; margin: 8px 0 4px; }
+  .sample-bar { display: flex; align-items: center; margin: 4px 0 10px; background: #f2f5f9; padding: 6px 10px; border-radius: 6px; border: 1px solid #d9e2ec; }
+  .sample-bar select { flex: 1; min-height: 38px; padding: 6px 8px; font-size: .95rem; border: 1px solid #bcccdc; border-radius: 4px; background: #fff; cursor: pointer; max-width: 100%; }
+  .verdict { font-size: 1.6rem; font-weight: 700; padding: 10px; border-radius: 8px; margin: 10px 0; color: #fff; }
+  .verdict.ok { background: var(--ok); } .verdict.look { background: var(--look); }
+  .big { font-size: 1.3rem; font-weight: 700; }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+  td, th { border-bottom: 1px solid #ccc; padding: 4px 6px; text-align: left; vertical-align: top; }
+  .LOOK { color: var(--look); font-weight: 700; } .OK { color: var(--ok); } .INFO { color: var(--info); } .CANT { color: var(--cant); font-weight: 700; }
+  details { margin: 8px 0; }
+  details#dev { border: 1px solid #ddd; border-radius: 8px; padding: 10px; background: #fcfcfc; margin: 16px 0; }
+  details#dev summary { font-weight: 700; cursor: pointer; }
+  .dev-box { border-top: 1px solid #e0e0e0; margin-top: 10px; padding-top: 8px; }
+  #cam { margin: 8px 0; position: relative; border-radius: 8px; overflow: hidden; background: #000; }
+  #cam video { width: 100%; max-height: 60vh; display: block; background: #000; }
+  .cam-guide { position: absolute; inset: 20% 8%; border: 2px dashed rgba(255,255,255,0.7); border-radius: 8px; pointer-events: none; }
+  #camMsg { font-size: .9rem; margin: 6px 0; }
+  #camMsg.err, p.err { color: var(--look); font-weight: 700; }
+  .front-guide { margin: 12px 0; border: 1px solid #005fb8; border-radius: 8px; padding: 10px 12px; background: #f0f7ff; }
+  .front-guide summary { font-weight: 700; color: #005fb8; cursor: pointer; }
+  .front-guide ul { margin: 6px 0 6px 20px; padding: 0; font-size: .88rem; line-height: 1.4; }
+  .front-guide li { margin-bottom: 4px; }
+  .front-guide-generic { border-color: #d0d7de; background: #f6f8fa; }
+  .front-guide-generic summary { color: #24292f; }

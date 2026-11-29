@@ -1,0 +1,12 @@
+Handheld ID inspection tray: research project and barcode check prototype
+
+Code (prototype/, scripts, tests): Apache License 2.0, see LICENSE.
+Research documents: Creative Commons Attribution 4.0 International, see LICENSE-docs.
+Reference data (data/): CC0 1.0 Universal public domain dedication, see data/LICENSE.
+
+prototype/barcode-check.html embeds third-party software, unmodified, under their own
+permissive licences (zxing-cpp, zxing-wasm, the California DMV DL/ID verifier SDK and
+its dependencies). Full notices: prototype/THIRD_PARTY_NOTICES.md.
+
+Quoted government and standards text, AAMVA standards, and the California DMV key
+snapshot are not covered by these licences; they keep their own terms.
