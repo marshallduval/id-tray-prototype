@@ -14,6 +14,11 @@ const V = require("./test-fixtures/ca-uat-vectors.js");
 const uatDid = fs.readFileSync(path.join(__dirname, "test-fixtures", "did-uat.json"), "utf8");
 const crypto = require("crypto");
 
+const { loadIssuers, loadAamvaVersions, loadIssuerSignatures } = require("./tools/embed-data.cjs");
+const root = path.join(__dirname, "..");
+const injectData = "; IINS = " + JSON.stringify(loadIssuers(root)) + "; EDITIONS = " + JSON.stringify(loadAamvaVersions(root)) +
+  "; ISSUER_SIGS = " + JSON.stringify(loadIssuerSignatures(root)) + ";";
+
 let failures = 0;
 function expect(name, cond, extra) { if (!cond) { failures++; console.log("FAIL:", name, extra || ""); } else console.log("ok  :", name); }
 
@@ -21,7 +26,7 @@ const fetched = [];
 globalThis.fetch = () => { fetched.push("raw"); throw new Error("network is off in this test"); };
 globalThis.self = globalThis; // the bundle expects a browser global
 new Function(sdk)();
-const A = new Function(core + sig + "; return { caRestore, caApplies, caSigCheck, caMerge, CA_PROD, check, verdict, SAMPLES };")();
+const A = new Function(core + injectData + sig + "; return { caRestore, caApplies, caSigCheck, caMerge, CA_PROD, check, verdict, SAMPLES };")();
 const verify = globalThis.cadmvVerify;
 const UAT = { mode: "uat", didUrl: "https://uat-credentials.dmv.ca.gov/.well-known/did.json", date: "2026-11-25" };
 const first = rows => rows[0];
@@ -90,7 +95,9 @@ const has = (rows, level, what) => rows.some(r => r.level === level && r.what ==
   const fakeZce = V.valid.replace(/ZCE[^\r\n]*/, "ZCEhello");
   expect("ZCE without a VC Barcode: SDK not triggered", !A.caApplies(A.check(fakeZce, today)));
   expect("ZCE without a VC Barcode: flagged malformed", A.check(fakeZce, today).checks.some(c => c.level === "LOOK" && c.what === "California signed barcode malformed"));
-  expect("SDK block is not run at page load (type=text/plain)", /<script id="ca-sdk" type="text\/plain">/.test(html));
+  // Check that the SDK script tag is not auto-executed (type=text/plain keeps it inert until loaded explicitly).
+  const indexHtml = fs.readFileSync(path.join(__dirname, "src", "index.html"), "utf8");
+  expect("SDK block is not run at page load (type=text/plain)", /<script id="ca-sdk" type="text\/plain">/.test(indexHtml));
 
   console.log(failures ? failures + " failure(s)" : "all passed");
   process.exit(failures ? 1 : 0);

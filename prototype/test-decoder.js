@@ -10,7 +10,11 @@ const glue = between(app, "// DECODE-START", "// DECODE-END");
 const zxJs = fs.readFileSync(path.join(__dirname, "src", "js", "zx.js"), "utf8");
 const wasm = fs.readFileSync(path.join(__dirname, "src", "assets", "decoder.wasm.base64"), "utf8");
 
-const { SAMPLES, check, verdict } = new Function(between(core, "// CORE-START", "// CORE-END") + "; return { SAMPLES, check, verdict };")();
+const { loadIssuers, loadAamvaVersions, loadIssuerSignatures } = require("./tools/embed-data.cjs");
+const root = path.join(__dirname, "..");
+const injectData = "; IINS = " + JSON.stringify(loadIssuers(root)) + "; EDITIONS = " + JSON.stringify(loadAamvaVersions(root)) +
+  "; ISSUER_SIGS = " + JSON.stringify(loadIssuerSignatures(root)) + ";";
+const { SAMPLES, check, verdict } = new Function(between(core, "// CORE-START", "// CORE-END") + injectData + "; return { SAMPLES, check, verdict };")();
 const ZXingWASM = new Function(zxJs + "; return ZXingWASM;")();
 const document = { getElementById: () => ({ textContent: wasm }) };
 const { zxDecode, zxDecodeTilted } = new Function("ZXingWASM", "document", "atob", glue + "; return { zxDecode, zxDecodeTilted };")(ZXingWASM, document, atob);
