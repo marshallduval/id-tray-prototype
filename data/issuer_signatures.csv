@@ -1,0 +1,3 @@
+issuer_abbr,scheme,barcode_element,required_from_issue_date,key_source,key_snapshot_date,key_snapshot_sha256,notes,source_id
+CA,W3C VC Barcode (CBOR-LD, ecdsa-xi-2023),ZCE,2025-09-29,https://credentials.dmv.ca.gov/.well-known/did.json,2026-11-25,598ECE6C34569CEC625A9B2294F347005CEB822A8AB80B317907C5C2317DFE28,"Verifiers must reject later-issued cards without one; salesperson cards keep old design",S-CADMV-VCB-PDF-2025-12
+*,AAMVA SIG (ECDSA P-256 over raw string),SIG,,,,,"Defined in AAMVA CDS 2026; no issuer found using it",S-AAMVA-CDS-2026-B.6.2

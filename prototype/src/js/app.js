@@ -68,6 +68,9 @@ function caMerge(res, rows){
 // SIGCHECK-END
 var $ = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+// Load reference tables from embedded JSON (issuers, aamva_versions, issuer_signatures).
+// Must run before the first check() call.
+initData();
 var showSeq = 0, ERAS = null;
 function designEras(){
   if (!ERAS) { try { ERAS = JSON.parse(document.getElementById("design-eras").textContent); } catch (e) { ERAS = []; } }

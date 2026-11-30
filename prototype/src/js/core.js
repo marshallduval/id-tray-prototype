@@ -1,47 +1,26 @@
 // CORE-START (pure functions; tested by test-barcode-check.js)
 var RULES_DATE = "2026-11-24";
 
-// AAMVA header version -> edition date (AAMVA CDS 2026, D.12.3 field 7). See ids/PDF417_RULES.md section 4.
-var EDITIONS = {
-  "00": [null, "before DL/ID-2000"], "01": ["2000-01", "DL/ID-2000"], "02": ["2003-09", "CDS 1.0 (2003)"],
-  "03": ["2005-03", "CDS 2.0 (2005)"], "04": ["2009-07", "CDS 1.0 (2009)"], "05": ["2010-07", "CDS 2010"],
-  "06": ["2011-07", "CDS 2011"], "07": ["2012-06", "CDS 2012"], "08": ["2013-08", "CDS 2013"],
-  "09": ["2016-09", "CDS 2016"], "10": ["2020-10", "CDS 2020"], "11": ["2025-06", "CDS 2025"], "12": ["2026-10", "CDS 2026"]
-};
+// Reference tables: populated at runtime from embedded JSON (see initData()).
+// Fallback defaults ensure tests that call check() before initData() still work.
+var EDITIONS = {};   // aamva_version_str -> [edition_published_or_null, edition_name]
+var IINS = {};       // iin_str -> [issuer_name, abbr, country]
+var ISSUER_SIGS = []; // array of issuer_signatures rows
 
-// AAMVA IIN list: aamva.org "Issuer Identification Numbers (IIN)", fetched 2026-11-25.
-// All US and Canadian entries (70). Mexican entries (636056 Coahuila, 636057 Hidalgo) left out: not accepted in WA.
-// Page errors fixed here: Colorado shown as "GM" (used CO). Newfoundland shown as "NF" (kept as on page).
-// State Dept. has no abbreviation on the page (used DS). Anything else shows "could not check", not a fault.
-var IINS = {
-  // Canada (13)
-  "604426": ["Prince Edward Island", "PE", "CAN"], "604428": ["Quebec", "QC", "CAN"], "604429": ["Yukon", "YT", "CAN"],
-  "604432": ["Alberta", "AB", "CAN"], "604433": ["Nunavut", "NU", "CAN"], "604434": ["Northwest Territories", "NT", "CAN"],
-  "636012": ["Ontario", "ON", "CAN"], "636013": ["Nova Scotia", "NS", "CAN"], "636016": ["Newfoundland and Labrador", "NF", "CAN"],
-  "636017": ["New Brunswick", "NB", "CAN"], "636028": ["British Columbia", "BC", "CAN"], "636044": ["Saskatchewan", "SK", "CAN"],
-  "636048": ["Manitoba", "MB", "CAN"],
-  // US territories and federal (6)
-  "604427": ["American Samoa", "AS", "USA"], "604430": ["Northern Mariana Islands", "MP", "USA"], "604431": ["Puerto Rico", "PR", "USA"],
-  "636019": ["Guam", "GU", "USA"], "636062": ["US Virgin Islands", "VI", "USA"], "636027": ["US State Department (diplomatic)", "DS", "USA"],
-  // US states and DC (51)
-  "636000": ["Virginia", "VA", "USA"], "636001": ["New York", "NY", "USA"], "636002": ["Massachusetts", "MA", "USA"],
-  "636003": ["Maryland", "MD", "USA"], "636004": ["North Carolina", "NC", "USA"], "636005": ["South Carolina", "SC", "USA"],
-  "636006": ["Connecticut", "CT", "USA"], "636007": ["Louisiana", "LA", "USA"], "636008": ["Montana", "MT", "USA"],
-  "636009": ["New Mexico", "NM", "USA"], "636010": ["Florida", "FL", "USA"], "636011": ["Delaware", "DE", "USA"],
-  "636014": ["California", "CA", "USA"], "636015": ["Texas", "TX", "USA"], "636018": ["Iowa", "IA", "USA"],
-  "636020": ["Colorado", "CO", "USA"], "636021": ["Arkansas", "AR", "USA"], "636022": ["Kansas", "KS", "USA"],
-  "636023": ["Ohio", "OH", "USA"], "636024": ["Vermont", "VT", "USA"], "636025": ["Pennsylvania", "PA", "USA"],
-  "636026": ["Arizona", "AZ", "USA"], "636029": ["Oregon", "OR", "USA"], "636030": ["Missouri", "MO", "USA"],
-  "636031": ["Wisconsin", "WI", "USA"], "636032": ["Michigan", "MI", "USA"], "636033": ["Alabama", "AL", "USA"],
-  "636034": ["North Dakota", "ND", "USA"], "636035": ["Illinois", "IL", "USA"], "636036": ["New Jersey", "NJ", "USA"],
-  "636037": ["Indiana", "IN", "USA"], "636038": ["Minnesota", "MN", "USA"], "636039": ["New Hampshire", "NH", "USA"],
-  "636040": ["Utah", "UT", "USA"], "636041": ["Maine", "ME", "USA"], "636042": ["South Dakota", "SD", "USA"],
-  "636043": ["District of Columbia", "DC", "USA"], "636045": ["Washington", "WA", "USA"], "636046": ["Kentucky", "KY", "USA"],
-  "636047": ["Hawaii", "HI", "USA"], "636049": ["Nevada", "NV", "USA"], "636050": ["Idaho", "ID", "USA"],
-  "636051": ["Mississippi", "MS", "USA"], "636052": ["Rhode Island", "RI", "USA"], "636053": ["Tennessee", "TN", "USA"],
-  "636054": ["Nebraska", "NE", "USA"], "636055": ["Georgia", "GA", "USA"], "636058": ["Oklahoma", "OK", "USA"],
-  "636059": ["Alaska", "AK", "USA"], "636060": ["Wyoming", "WY", "USA"], "636061": ["West Virginia", "WV", "USA"]
-};
+// A VC Barcode is base64 of CBOR-LD; CBOR-LD starts with bytes d9 cb 1d, which is "2csd" in base64.
+function caIsVc(v){ return typeof v === "string" && /^2csd[A-Za-z0-9+\/]{20,}={0,2}$/.test(v.replace(/\s+$/, "")); }
+
+// Return the CA VC Barcode required-from date (UTC ms) from ISSUER_SIGS, or the known default if not loaded yet.
+function caVcbStart(){
+  for (var i=0; i<ISSUER_SIGS.length; i++){
+    var r=ISSUER_SIGS[i];
+    if (r.issuer_abbr==="CA" && r.barcode_element==="ZCE" && r.required_from_issue_date){
+      var p=r.required_from_issue_date.split("-");
+      return Date.UTC(+p[0],+p[1]-1,+p[2]);
+    }
+  }
+  return Date.UTC(2025,8,29); // fallback: 2025-09-29
+}
 
 // Mandatory elements in every edition read (2010-2026), AAMVA CDS Annex D, Table D.3.
 var MANDATORY_ALL = ["DBA","DCS","DAC","DAD","DBD","DBB","DBC","DAY","DAU","DAG","DAI","DAJ","DAK","DAQ","DCF","DCG","DDE","DDF","DDG"];
@@ -59,10 +38,6 @@ var NAMES = {
 };
 
 function pad(n){ return (n<10?"0":"")+n; }
-// California VC Barcode start: cards issued on or after 2025-09-29 must carry one (California DMV PDF, Dec 2025).
-var CA_VCB_START = Date.UTC(2025, 8, 29);
-// A VC Barcode is base64 of CBOR-LD; CBOR-LD starts with bytes d9 cb 1d, which is "2csd" in base64.
-function caIsVc(v){ return typeof v === "string" && /^2csd[A-Za-z0-9+\/]{20,}={0,2}$/.test(v.replace(/\s+$/, "")); }
 function iso(d){ return d ? d.getUTCFullYear()+"-"+pad(d.getUTCMonth()+1)+"-"+pad(d.getUTCDate()) : "?"; }
 
 // Dates: MMDDCCYY for USA, CCYYMMDD for Canada (all editions, D.12.5).
@@ -252,12 +227,13 @@ function check(raw, today, eras){
   // issued on 09/29/2025, and verifiers must reject later-issued cards without one (DMV PDF, Dec 2025, p.4;
   // the SDK uses the same date as DIGITAL_SIGNATURE_REQUIRED_DATE). See ids/CA_VERIFIABLE_BARCODE.md.
   if (iss && iss[1] === "CA") {
-    var hasZce = "ZCE" in E, vc = hasZce && caIsVc(E.ZCE), cut = iso(new Date(CA_VCB_START));
-    if (iss_d && iss_d >= new Date(CA_VCB_START) && !hasZce)
+    var vcbStart = caVcbStart();
+    var hasZce = "ZCE" in E, vc = hasZce && caIsVc(E.ZCE), cut = iso(new Date(vcbStart));
+    if (iss_d && iss_d >= new Date(vcbStart) && !hasZce)
       add("LOOK", "California signed barcode missing", "Issued "+iso(iss_d)+". California cards issued on or after "+cut+" carry a signed barcode (ZCE). This one has none. California DMV tells verifiers to reject such cards. Compare the card front with the new design. (Known exception: DMV salesperson cards keep the old design.)");
     else if (hasZce && !vc)
       add("LOOK", "California signed barcode malformed", "A ZCE field is present but is not a VC Barcode (CBOR-LD).");
-    else if (vc && iss_d && iss_d < new Date(CA_VCB_START))
+    else if (vc && iss_d && iss_d < new Date(vcbStart))
       add("LOOK", "California signed barcode too early", "Issued "+iso(iss_d)+", but signed barcodes started "+cut+".");
     else if (!hasZce && iss_d)
       add("INFO", "California signed barcode", "Issued before "+cut+": none expected.");
@@ -370,3 +346,12 @@ var SAMPLES = {
   broken: sample("999999","10","00","DL",["DAQ1","DCSSAMPLE","DBB13451990","DBD03012026","DBA03011990","DCGUSA","DDAX","DDO1"])
 };
 // CORE-END
+
+// initData: load reference tables from DOM-embedded JSON (called by app.js on startup).
+// Safe to call multiple times; each call overwrites the tables.
+function initData(){
+  function readEl(id){ try { return JSON.parse(document.getElementById(id).textContent); } catch(e){ return null; } }
+  var iins = readEl("issuers"); if (iins) IINS = iins;
+  var vers = readEl("aamva-versions"); if (vers) EDITIONS = vers;
+  var sigs = readEl("issuer-signatures"); if (Array.isArray(sigs)) ISSUER_SIGS = sigs;
+}

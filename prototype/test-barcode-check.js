@@ -4,7 +4,15 @@ const fs = require("fs");
 const path = require("path");
 const coreFile = fs.readFileSync(path.join(__dirname, "src", "js", "core.js"), "utf8");
 const core = coreFile.slice(coreFile.indexOf("// CORE-START"), coreFile.indexOf("// CORE-END"));
-const api = new Function(core + "; return { check, verdict, SAMPLES, parseAAMVA, IINS };")();
+const { loadDesignEras, loadIssuers, loadAamvaVersions, loadIssuerSignatures } = require("./tools/embed-data.cjs");
+const root = path.join(__dirname, "..");
+// Reference tables now come from the research CSVs (embedded as JSON in the page; injected here for tests).
+const IINS_DATA = loadIssuers(root);
+const EDITIONS_DATA = loadAamvaVersions(root);
+const SIGS_DATA = loadIssuerSignatures(root);
+const inject = "; IINS = " + JSON.stringify(IINS_DATA) + "; EDITIONS = " + JSON.stringify(EDITIONS_DATA) +
+  "; ISSUER_SIGS = " + JSON.stringify(SIGS_DATA) + ";";
+const api = new Function(core + inject + "; return { check, verdict, SAMPLES, parseAAMVA, IINS, EDITIONS, ISSUER_SIGS };")();
 const today = new Date(Date.UTC(2026, 10, 24));
 
 let failures = 0;
@@ -78,7 +86,7 @@ expect("spaced text: same age as original", sp.facts.age === 36);
 expect("normal text: not marked repaired", !api.check(api.SAMPLES.good, today).parsed.repaired);
 
 // Anonymous observation export: matches data/observations.csv and never leaks personal fields.
-const api2 = new Function(core + "; return { observation, OBS_COLUMNS };")();
+const api2 = new Function(core + inject + "; return { observation, OBS_COLUMNS };")();
 const header = require("fs").readFileSync(require("path").join(__dirname, "..", "data", "observations.csv"), "utf8").split(/\r?\n/)[0];
 expect("observation columns match data/observations.csv", api2.OBS_COLUMNS.join(",") === header);
 const ob = api2.observation(api.check(api.SAMPLES.good, today), today, "test");
@@ -91,11 +99,10 @@ expect("observation issue date cut to month", !/2026-03-01/.test(ob));
 expect("observation for non-barcode is null", api2.observation(api.check("hello", today), today, "paste") === null);
 
 // Design eras (open dataset) and evidence level
-const { load } = require("./tools/embed-data.cjs");
-const eras = load(require("path").join(__dirname, ".."));
+const eras = loadDesignEras(root);
 const embedded = JSON.parse(fs.readFileSync(path.join(__dirname, "src", "data", "design_eras.json"), "utf8"));
 expect("embedded design eras match data/design_eras.csv (run tools/embed-data.cjs)", JSON.stringify(embedded) === JSON.stringify(eras));
-const api3 = new Function(core + "; return { check, matchEra, evidenceLevel, SAMPLES };")();
+const api3 = new Function(core + inject + "; return { check, matchEra, evidenceLevel, SAMPLES };")();
 const g3 = api3.check(api3.SAMPLES.good, today, eras);
 expect("WA licence issued 2026-03: 2018 design expected", g3.facts.era.status === "match" && g3.facts.era.rows[0].design_name === "2018 design");
 expect("pointer names the design and a source", /2018 design/.test(g3.facts.pointer) && /S-WADOL/.test(g3.facts.pointer));
