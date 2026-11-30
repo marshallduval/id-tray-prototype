@@ -31,3 +31,6 @@
   .front-guide li { margin-bottom: 4px; }
   .front-guide-generic { border-color: #d0d7de; background: #f6f8fa; }
   .front-guide-generic summary { color: #24292f; }
+  .revocation-box { border: 1px solid #b3261e; border-radius: 6px; padding: 8px 12px; margin: 6px 0; background: #fff8f8; font-size: .88rem; }
+  .revocation-box p { margin: 0 0 6px; }
+  .revocation-box button { font-size: .88rem; min-height: 36px; padding: 5px 12px; }

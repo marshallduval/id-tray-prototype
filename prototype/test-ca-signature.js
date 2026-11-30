@@ -44,11 +44,11 @@ const has = (rows, level, what) => rows.some(r => r.level === level && r.what ==
   let rows = await A.caSigCheck(V.valid, UAT, uatDid.split("#vm-vcb-1").join("#vm-vcb-9"), verify);
   expect("key not in snapshot: could not check (CANT)", has(rows, "CANT", "California signature: could not check"), JSON.stringify(rows));
 
-  // Valid -> valid; status never asked, "revocation not checked" shown
+  // Valid -> valid; status never asked, "revocation not checked" shown (offline mode)
   rows = await A.caSigCheck(V.valid, UAT, uatDid, verify);
   expect("valid UAT card: California signature: valid (OK)", has(rows, "OK", "California signature: valid"), JSON.stringify(rows));
   expect("valid: shows key snapshot date", /Key snapshot dated 2026-11-25\./.test(rows[0].detail));
-  expect("valid: Revocation not checked (offline)", rows.some(r => r.what === "Revocation" && r.detail === "Revocation not checked (offline)."));
+  expect("valid offline: revocation info row present", rows.some(r => r.what === "Revocation" && r.level === "INFO" && /not checked/.test(r.detail)));
   expect("valid: no revoked wording", !JSON.stringify(rows).toLowerCase().includes("revoked"));
 
   // Text as it comes back from a textarea (CR turned into LF): restored before verifying
