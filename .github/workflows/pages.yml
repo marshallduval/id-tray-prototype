@@ -9,6 +9,9 @@ on:
       - 'prototype/**'
       - 'site/public/**'
       - 'data/design_eras.csv'
+      - 'data/issuers.csv'
+      - 'data/aamva_versions.csv'
+      - 'data/issuer_signatures.csv'
       - 'data/observations.csv'
   workflow_dispatch:
 
