@@ -127,5 +127,14 @@ expect("canada with mismatched DCG still parses CCYYMMDD", api.check(caMismatche
 const badOffset = api.SAMPLES.good.replace("DL00310251", "DL00319999");
 expect("subfile offset exceeding length: look closer", has(api.check(badOffset, today), "LOOK", "Subfile DL"));
 
+// REAL ID federal minimum (6 CFR 37.19(h),(i)): DDA-F cards must carry DDB and DCK.
+const futureFed = api.check(api.SAMPLES.future, today);
+expect("DDA F without DDB/DCK: federal minimum flagged", has(futureFed, "LOOK", "REAL ID barcode minimum"), JSON.stringify(futureFed.checks));
+const compliant = api.SAMPLES.good.replace("DDAN", "DDAF") + "\nDCKTEST0000001";
+const fedOk = api.check(compliant, today);
+expect("DDA F with DDB and DCK: minimum OK", has(fedOk, "OK", "REAL ID barcode minimum"), JSON.stringify(fedOk.checks));
+expect("DDA F with DDB and DCK: verdict PASS", api.verdict(fedOk) === "PASS");
+expect("DDA N: no federal minimum row", !api.check(api.SAMPLES.good, today).checks.some(c => c.what === "REAL ID barcode minimum"));
+
 console.log(failures ? failures + " failure(s)" : "all passed");
 process.exit(failures ? 1 : 0);
