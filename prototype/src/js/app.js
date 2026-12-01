@@ -46,14 +46,14 @@ function caRows(r, err, cfg){
     rows.push({ level:"CANT", what:"California signature: could not check", detail:snap+" "+why+". The signing key may be newer than this page's key list, or the barcode text is incomplete." });
   }
   // Revocation row: live result when revocationChecked is set, otherwise note that it was not checked.
+  // With verifyStatus:true the SDK returns r.valid===true only when BOTH the signature and the status
+  // bitstring verify (bit 0 = not revoked). A revoked card and an unreachable/unverifiable status list
+  // both give verified:false, so the failure wording must stay honest about both causes.
   if (cfg.revocationChecked) {
-    var revErr = r && r.error && r.error.cause && r.error.cause.errors && r.error.cause.errors.find(function(e){ return e && /revok|status/i.test(e.message || ""); });
-    if (revErr) {
-      rows.push({ level:"LOOK", what:"Revocation", detail:"Live check: " + revErr.message + ". Card may be reported lost, stolen or cancelled." });
-    } else if (r && r.valid) {
-      rows.push({ level:"OK", what:"Revocation", detail:"Live check: not revoked at time of check (credentials.dmv.ca.gov)." });
+    if (r && r.valid) {
+      rows.push({ level:"OK", what:"Revocation", detail:"Live check (credentials.dmv.ca.gov): signature and status list verified; the card is not marked revoked at this time." });
     } else {
-      rows.push({ level:"CANT", what:"Revocation", detail:"Live check attempted but could not confirm status (signature check also failed or was inconclusive)." });
+      rows.push({ level:"LOOK", what:"Revocation", detail:"Live check: the card's status did not verify. Either its revocation bit is set (reported lost, stolen or cancelled) or the status service did not answer or its list did not verify. Do not accept on this check alone." });
     }
   } else {
     rows.push({ level:"INFO", what:"Revocation", detail:"Revocation not checked (offline)." });

@@ -26,7 +26,7 @@ const fetched = [];
 globalThis.fetch = () => { fetched.push("raw"); throw new Error("network is off in this test"); };
 globalThis.self = globalThis; // the bundle expects a browser global
 new Function(sdk)();
-const A = new Function(core + injectData + sig + "; return { caRestore, caApplies, caSigCheck, caMerge, CA_PROD, check, verdict, SAMPLES };")();
+const A = new Function(core + injectData + sig + "; return { caRestore, caApplies, caSigCheck, caMerge, caRows, CA_PROD, check, verdict, SAMPLES };")();
 const verify = globalThis.cadmvVerify;
 const UAT = { mode: "uat", didUrl: "https://uat-credentials.dmv.ca.gov/.well-known/did.json", date: "2026-11-25" };
 const first = rows => rows[0];
@@ -50,6 +50,16 @@ const has = (rows, level, what) => rows.some(r => r.level === level && r.what ==
   expect("valid: shows key snapshot date", /Key snapshot dated 2026-11-25\./.test(rows[0].detail));
   expect("valid offline: revocation info row present", rows.some(r => r.what === "Revocation" && r.level === "INFO" && /not checked/.test(r.detail)));
   expect("valid: no revoked wording", !JSON.stringify(rows).toLowerCase().includes("revoked"));
+
+  // caRows mapping for the live revocation path (no network; fabricated SDK answers).
+  // SDK shape (verified live 2026-11-30): verifyStatus:true gives r.valid true only when
+  // signature AND status bitstring verify; revoked and unreachable both give r.valid false.
+  const liveOk = A.caRows({ valid: true }, null, { date: "2026-11-25", revocationChecked: true });
+  expect("live unrevoked: OK row naming status list verified", liveOk.some(r => r.what === "Revocation" && r.level === "OK" && /status list verified/.test(r.detail)), JSON.stringify(liveOk));
+  const liveBad = A.caRows({ valid: false, error: { message: "Status error" } }, null, { date: "2026-11-25", revocationChecked: true });
+  expect("live revoked/unreachable: LOOK row, both causes named", liveBad.some(r => r.what === "Revocation" && r.level === "LOOK" && /revocation bit is set/.test(r.detail) && /status service did not answer/.test(r.detail)), JSON.stringify(liveBad));
+  const offlineRow = A.caRows({ valid: true }, null, { date: "2026-11-25" });
+  expect("offline: INFO row without live wording", offlineRow.some(r => r.what === "Revocation" && r.level === "INFO" && /offline/.test(r.detail)));
 
   // Text as it comes back from a textarea (CR turned into LF): restored before verifying
   const lf = V.valid.replace(/\r/g, "\n");
