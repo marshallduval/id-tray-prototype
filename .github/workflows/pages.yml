@@ -1,6 +1,8 @@
 name: Build and publish Pages site
 
 on:
+  push:
+    branches: [main]
   pull_request:
     paths:
       - '.github/workflows/pages.yml'
@@ -35,7 +37,7 @@ jobs:
           path: dist/site
 
   deploy:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     permissions:

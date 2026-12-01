@@ -60,31 +60,60 @@ function caRows(r, err, cfg){
   }
   return rows;
 }
+// Start a CA interaction log. Contains only: time, mode, URLs fetched with HTTP statuses,
+// SDK error messages, and verification booleans. Never any barcode data or personal fields.
+function caNewLog(cfg){
+  return { time:new Date().toISOString(), mode:cfg.mode, fetches:[], verified:null, error:null, note:"no barcode data was sent; URLs are issuer status endpoints only" };
+}
 // verify = the SDK's verify function; did = did.json text; revocation = true to allow live status check.
-// Resolves to check rows; never rejects.
+// Resolves to check rows (with .log = interaction log); never rejects.
 async function caSigCheck(text, cfg, did, verify, revocation){
-  var realFetch = globalThis.fetch, r = null, err = null;
-  if (typeof verify !== "function") return caRows(null, new Error("The signature library did not load"), cfg);
+  var realFetch = globalThis.fetch, r = null, err = null, log = caNewLog(cfg);
+  if (typeof verify !== "function") {
+    log.error = "The signature library did not load";
+    var rows0 = caRows(null, new Error(log.error), cfg); rows0.log = log; return rows0;
+  }
   if (!revocation) {
     // Offline mode: intercept fetch and answer only the DID document from the embedded snapshot.
     // Everything else is blocked; no network contact is made.
     globalThis.fetch = function(input){
       var u = String(input && input.url ? input.url : input);
-      if (u === cfg.didUrl) return Promise.resolve(new Response(did, { status:200, headers:{ "content-type":"application/json" } }));
+      if (u === cfg.didUrl) { log.fetches.push({ url:u, status:200, source:"embedded snapshot" }); return Promise.resolve(new Response(did, { status:200, headers:{ "content-type":"application/json" } })); }
+      log.fetches.push({ url:u, blocked:true });
       return Promise.reject(new Error("Blocked: no network access (" + u + ")"));
+    };
+  } else {
+    // Live mode: pass fetch through to the network but log every request and status,
+    // so a failure at the door can be saved and examined later. The SDK's own host
+    // allowlist (credentials.dmv.ca.gov, api.credentials.dmv.ca.gov) applies.
+    globalThis.fetch = function(){
+      var u = String(arguments[0] && arguments[0].url ? arguments[0].url : arguments[0]);
+      return realFetch.apply(this, arguments).then(function(res){
+        log.fetches.push({ url:u, status:res.status });
+        return res;
+      }, function(e){
+        log.fetches.push({ url:u, error:String(e && e.message || e) });
+        throw e;
+      });
     };
   }
   try { r = await verify({ data:caRestore(text), mode:cfg.mode, requireVcb:true, verifyStatus:!!revocation, debug:true }); }
   catch (e) { err = e; }
-  finally { if (!revocation) globalThis.fetch = realFetch; }
-  return caRows(r, err, Object.assign({}, cfg, { revocationChecked: !!revocation }));
+  finally { globalThis.fetch = realFetch; }
+  log.verified = !!(r && r.valid);
+  if (err) log.error = err.message || String(err);
+  else if (r && r.error) log.error = r.error.message + (r.error.cause && r.error.cause.errors ? " (" + r.error.cause.errors.map(function(e){ return e && e.message; }).join("; ") + ")" : "");
+  var rows = caRows(r, err, Object.assign({}, cfg, { revocationChecked: !!revocation }));
+  rows.log = log;
+  return rows;
 }
 // Replace the CORE placeholder row ("Present. Not verified") with the real result.
 function caMerge(res, rows){
   res.checks = res.checks.filter(function(c){ return c.what !== "California signed barcode (ZCE)"; }).concat(rows);
+  if (rows && rows.log) res.caLog = rows.log; // interaction log for display and saving
 }
-// On-demand live revocation check. Called when the user clicks "Check revocation" after a valid signature.
-// Replaces the offline revocation INFO row with a live result row, then redraws.
+// On-demand live revocation check. Called when the user clicks "Check revocation" after a valid signature,
+// or automatically when the developer opt-in (revCA) is ticked. Replaces only the revocation row, then redraws.
 var caRevChecking = false;
 function caCheckRevocation(res){
   if (caRevChecking) return;
@@ -94,11 +123,12 @@ function caCheckRevocation(res){
   caSigCheck(res.raw, CA_PROD, document.getElementById("ca-did").textContent, globalThis.cadmvVerify, true)
     .then(function(rows){
       caRevChecking = false;
-      // Replace only the revocation row; keep the existing signature row.
+      // Replace only the revocation row; keep the existing signature row. Carry the live log.
       var revRow = rows.find(function(r){ return r.what === "Revocation"; });
       if (revRow) {
         res.checks = res.checks.filter(function(c){ return c.what !== "Revocation"; }).concat([revRow]);
       }
+      if (rows.log) { res.caLog = res.caLog || {}; res.caLog.live = rows.log; }
       draw(res);
     });
 }
@@ -128,14 +158,23 @@ function show(){
   if (caApplies(res) && !$("skipCA").checked) {
     if (!caLoad()) { caMerge(res, caRows(null, new Error("The signature library did not load"), CA_PROD)); draw(res); return; }
     caSigCheck(text, CA_PROD, $("ca-did").textContent, globalThis.cadmvVerify, false).then(function(rows){
-      if (seq === showSeq) { caMerge(res, rows); draw(res); }
+      if (seq === showSeq) {
+        caMerge(res, rows); draw(res);
+        // Developer opt-in (revCA): auto-request the live revocation check once the signature verified.
+        var sigValid = rows.some(function(r){ return r.level === "OK" && r.what === "California signature: valid"; });
+        var revUnknown = rows.some(function(r){ return r.what === "Revocation" && r.level === "INFO"; });
+        if (sigValid && revUnknown && $("revCA") && $("revCA").checked) caCheckRevocation(res);
+      }
     });
   }
 }
 function draw(res){
   var v = verdict(res), f = res.facts, html = "";
   if (res.devDate) html += '<p class="err"><b>DEVELOPER DATE: checked as of '+esc(res.devDate)+', not today.</b></p>';
-  html += '<div class="verdict '+(v==="PASS"?"ok":"look")+'">'+v+'</div>';
+  // Display label: "no data issues" is about the DATA read, never a validation of the ID or the person.
+  var vLabel = v === "PASS" ? "NO DATA ISSUES" : v;
+  html += '<div class="verdict '+(v==="PASS"?"ok":"look")+'">'+vLabel+'</div>';
+  if (v === "PASS") html += '<p class="note" style="margin:-6px 0 10px"><b>No data issues is not validation.</b> It means the data read broke none of the rules this tool knows.</p>';
   var ev = evidenceLevel(res);
   html += '<p class="note"><b>Evidence '+esc(ev.level)+':</b> '+esc(ev.text)+'. Barcode checks never prove the card or the person; check the front and the photo.</p>';
   if (f.age !== undefined) html += '<p class="big">Age '+esc(f.age)+(f.age<21?' (UNDER 21)':'')+' · Expires '+esc(f.expires)+'</p>';
@@ -179,9 +218,17 @@ function draw(res){
   if (sigValid && revUnknown) {
     html += '<div class="revocation-box">' +
       '<p><b>Signature verified.</b> You may now request a live revocation check to confirm this card has not been reported lost, stolen or cancelled.</p>' +
-      '<p>This sends a network request to <b>credentials.dmv.ca.gov</b>. <b>No barcode data is sent</b> — only the status URL embedded in the credential. The check is recorded at that server.</p>' +
+      '<p>This sends a network request to <b>credentials.dmv.ca.gov</b> and <b>api.credentials.dmv.ca.gov</b> (the issuer status service). <b>No barcode data is sent</b> — only the status URL embedded in the credential. The check is recorded at that server.</p>' +
       '<button type="button" id="caRevBtn">Check revocation (connects to CA DMV)</button>' +
       '</div>';
+  }
+  // California check report: the actual API interaction (URLs, HTTP statuses, SDK messages),
+  // saveable for later when something fails at the door. No personal data.
+  if (res.caLog) {
+    html += '<details class="front-guide front-guide-generic"><summary>California check report (no personal data — save this if something failed)</summary>' +
+      '<pre style="white-space:pre-wrap;font-size:.75rem;user-select:text">' + esc(caLogText(res)) + '</pre>' +
+      '<button type="button" id="caLogCopy">Copy report</button>' +
+      '</details>';
   }
   html += '<details><summary>All decoded fields</summary><table>';
   res.parsed.order.forEach(function(id){ html += '<tr><td>'+esc(id)+'</td><td>'+esc(NAMES[id]||"")+'</td><td>'+esc(res.parsed.el[id])+'</td></tr>'; });
@@ -203,6 +250,31 @@ function draw(res){
   };
   var revBtn = document.getElementById("caRevBtn");
   if (revBtn) revBtn.onclick = function(){ caCheckRevocation(res); };
+  var logBtn = document.getElementById("caLogCopy");
+  if (logBtn) logBtn.onclick = function(){
+    var done = function(){ camMsg("Report copied. Nothing else was sent."); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(caLogText(res)).then(done, function(){ done(); });
+    else { var r = document.createRange(); r.selectNodeContents(document.body); done(); }
+  };
+}
+// Plain-text report of the California API interaction. Structure only: URLs, HTTP statuses,
+// SDK messages, booleans. Never names, dates, or any decoded card field.
+function caLogText(res){
+  var parts = [];
+  function emit(tag, log){
+    parts.push("[" + tag + "] " + (log.time || "") + "  mode:" + (log.mode || "?"));
+    (log.fetches || []).forEach(function(f){
+      parts.push("  fetch: " + f.url + " -> " + (f.blocked ? "blocked (offline mode)" : (f.status !== undefined ? "HTTP " + f.status : "error: " + (f.error || "?"))) + (f.source ? "  (served from " + f.source + ")" : ""));
+    });
+    parts.push("  verified: " + log.verified);
+    if (log.error) parts.push("  error: " + log.error);
+  }
+  if (res.caLog) {
+    if (res.caLog.fetches || res.caLog.time) emit("signature:offline", res.caLog);
+    if (res.caLog.live) emit("revocation:live", res.caLog.live);
+  }
+  parts.push("no barcode data or personal fields appear in this report; the URLs are issuer status endpoints");
+  return parts.join("\n");
 }
 // Developer view: show control characters as <LF>, <RS>, <CR>, <U+xxxx>, with counts, to see what a scanner app passed on.
 function ctlView(t){
@@ -477,6 +549,12 @@ $("devToggle").onclick = function(){
 };
 
 $("skipCA").onchange = function(){ if ($("raw").value) show(); };
+$("revCA").onchange = function(){
+  if (this.checked && $("raw").value) {
+    // Re-check: if the signature verifies and revocation is still unknown, the auto path fires.
+    show();
+  }
+};
 $("showCtl").onchange = function(){ if ($("raw").value) show(); };
 $("devRecheck").onclick = function(){ if ($("raw").value) show(); };
 $("devToday").onchange = function(){ if ($("raw").value) show(); };

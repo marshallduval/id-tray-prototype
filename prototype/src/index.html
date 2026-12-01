@@ -14,8 +14,17 @@
 </head>
 <body>
 <h1>Barcode check <span class="note">prototype v0.2, rules dated 2026-11-24</span></h1>
-<p class="note">Offline ID barcode verifier. Point the camera at the PDF417 barcode on the back of a US or Canadian ID, or read a photo. Result is only <b>pass</b> or <b>look closer</b>. Always compare the card front.</p>
-<p class="note"><b>Important limit:</b> a valid signature covers only selected barcode data. California DMV says its signature does not protect the printed text or portrait. Compare the barcode fields with the card, compare the portrait with the presenter, and check the physical card's features separately. This offline tool does not check revocation or authenticate the bearer. <a href="https://www.dmv.ca.gov/portal/driver-licenses-identification-cards/digital-signature/" target="_blank" rel="noopener" style="color:var(--primary)">California DMV source</a> · <a href="https://pages.nist.gov/800-63-4/sp800-63a/ial-general/" target="_blank" rel="noopener" style="color:var(--primary)">NIST evidence-validation guidance (identity-proofing context)</a></p>
+<p class="note">Offline ID barcode checker for the data on the back of a US or Canadian ID. It can find many reasons a barcode's data is not valid. It cannot validate an ID. A "no issues" result means the data read did not break the rules this tool knows — nothing more.</p>
+<p class="note"><b>How to read the result:</b> a flagged problem (invalid dates, unknown issuer, a bad or missing required field, a California signature that does not verify, a card marked revoked) is strong within its scope. An unflagged check is weak: absence of findings is not validation. Point the camera at the PDF417 barcode, or read a photo. Result is only <b>no data issues</b> or <b>look closer</b>.</p>
+<p class="note"><b>Important limits:</b> a valid California signature covers only selected barcode data. California DMV says its signature does not protect the printed text or portrait. Compare the barcode fields with the card, compare the portrait with the presenter, and check the physical card's features separately. This tool does not check the card's physical security features, does not authenticate the bearer, and — unless you request the live revocation check — does not contact any server. <a href="https://www.dmv.ca.gov/portal/driver-licenses-identification-cards/digital-signature/" target="_blank" rel="noopener" style="color:var(--primary)">California DMV source</a> · <a href="https://pages.nist.gov/800-63-4/sp800-63a/ial-general/" target="_blank" rel="noopener" style="color:var(--primary)">NIST evidence-validation guidance (identity-proofing context)</a></p>
+<details class="front-guide front-guide-generic"><summary>What this tool can and cannot tell you</summary>
+<ul>
+<li><b>Can, with high certainty:</b> fail a barcode's data — impossible dates, wrong country/date order, unknown issuer number, missing mandatory AAMVA fields, subfile offsets that exceed the barcode, a California signature that does not verify, or a live status that does not verify.</li>
+<li><b>Can, within its scope:</b> confirm the data is self-consistent, and for California cards verify the issuer's cryptographic signature over the barcode data (offline) and, on your request, the current revocation status (live).</li>
+<li><b>Cannot:</b> verify any physical security feature (substrate, holograms, microprint, tactile print), match the portrait to the presenter, authenticate the bearer, or prove a card is genuine. Those stay human checks; see the front-check guides.</li>
+<li><b>Never claims:</b> "valid ID". The strongest statement is: the data read did not break known rules, and where the issuer signs, the signature and status verified.</li>
+</ul>
+</details>
 
 <div class="actions">
   <button id="scan" class="primary">Scan with camera</button>
@@ -75,6 +84,7 @@
     <p class="note"><label>Pretend today is <input type="date" id="devToday"></label>
       <button type="button" id="devRecheck">Re-check same barcode</button></p>
     <p class="note"><label><input type="checkbox" id="skipCA"> Skip the California signature check (library is not loaded)</label></p>
+    <p class="note"><label><input type="checkbox" id="revCA"> Auto-request live California revocation check after a valid signature (contacts credentials.dmv.ca.gov and api.credentials.dmv.ca.gov; no barcode data is sent)</label></p>
     <p class="note"><label><input type="checkbox" id="showCtl"> Show the raw text with control characters marked</label></p>
   </div>
 </details>

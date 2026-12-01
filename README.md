@@ -9,7 +9,25 @@ This is the public working prototype derived from results reviewed in the privat
 - `npm test` runs the existing unit and browser checks; Chrome is needed for the browser check.
 - After editing `data/design_eras.csv`, run `npm run data:embed`, then rebuild.
 
-The standalone checker does not make network requests while processing a barcode. The hosted landing page explains ordinary GitHub Pages request logging and the limits of each result. A PASS means only that the checks performed did not find a reason to look closer.
+The standalone checker does not make network requests while processing a barcode. The hosted landing page explains ordinary GitHub Pages request logging and the limits of each result. A "NO DATA ISSUES" verdict means only that the checks performed did not find a reason to look closer — the tool fails an ID's data with much more certainty than it can validate an ID, and never claims a card is valid. The full statement of what each check can and cannot tell you is on the page and in the private research repo's validation-levels document.
+
+## California signed barcodes
+
+For California cards carrying a VC Barcode, the checker verifies the issuer's
+cryptographic signature over the barcode data offline, against an embedded key
+snapshot. After a valid signature it offers — on an explicit button press only —
+a live revocation check, which contacts `credentials.dmv.ca.gov` and
+`api.credentials.dmv.ca.gov` (the issuer's own status service, the same one the
+DMV SDK's public verifier uses). No barcode data is sent. Every check shows an
+API interaction report (URLs, HTTP statuses, SDK messages; no personal data) that
+can be copied and saved.
+
+## Development
+
+This repository is generated. The source of truth is the private
+`id-tray-research` repo; `scripts/publish-public.ps1` there mirrors the
+prototype tree, data and this scaffolding, then pushes (the push auto-deploys).
+Do not edit here; edits will be overwritten by the next mirror.
 
 ## Source layout
 
