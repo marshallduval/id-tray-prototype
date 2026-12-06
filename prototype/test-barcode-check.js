@@ -145,9 +145,12 @@ expect("subfile offset exceeding length: look closer", has(api.check(badOffset, 
 // REAL ID federal minimum (6 CFR 37.19(h),(i)): DDA-F cards must carry DDB and DCK.
 const futureFed = api.check(api.SAMPLES.future, today);
 expect("DDA F without DDB/DCK: federal minimum flagged", has(futureFed, "LOOK", "REAL ID barcode minimum"), JSON.stringify(futureFed.checks));
+const fedMissingRow = futureFed.checks.find(c => c.what === "REAL ID barcode minimum");
+expect("DDA F finding states scope and encoded-claim limitation", /DDA=F declares/.test(fedMissingRow.detail) && /machine-readable portion/.test(fedMissingRow.detail) && /not independent proof/.test(fedMissingRow.detail));
 const compliant = api.SAMPLES.good.replace("DDAN", "DDAF") + "\nDCKTEST0000001";
 const fedOk = api.check(compliant, today);
 expect("DDA F with DDB and DCK: minimum OK", has(fedOk, "OK", "REAL ID barcode minimum"), JSON.stringify(fedOk.checks));
+expect("DDA F success does not claim to verify physical card status", /not independent proof of card status/.test(fedOk.checks.find(c => c.what === "REAL ID barcode minimum").detail));
 expect("DDA F with DDB and DCK: verdict PASS", api.verdict(fedOk) === "PASS");
 expect("DDA N: no federal minimum row", !api.check(api.SAMPLES.good, today).checks.some(c => c.what === "REAL ID barcode minimum"));
 

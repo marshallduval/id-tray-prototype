@@ -27,16 +27,27 @@
 
   <section aria-labelledby="limits">
     <h2 id="limits">What the demo checks—and what it cannot establish</h2>
-    <p>The demo decodes a PDF417 barcode and checks its structure, issuer, fields, dates, and selected published rules. A <strong>PASS</strong> means only that the checks it performed did not find a reason to look closer. It is not a declaration that a card is genuine.</p>
+    <p>The demo decodes a PDF417 barcode and checks its structure, issuer, fields, dates, and selected published rules. It reports <strong>NO DATA ISSUES</strong>, <strong>LOOK CLOSER</strong>, or <strong>COULD NOT CHECK</strong>. “No data issues” means only that the checks performed found no known issue; it is not validation or a declaration that a card is genuine.</p>
     <p class="notice"><strong>A signed barcode does not authenticate the physical portrait.</strong> California DMV says its VC Barcode protects barcode data, while the card's printed text and photo are not protected by the signature. Compare the encoded fields with the printed fields and compare the portrait with the person presenting the card. A valid signature alone does not prove that the card is original, that the printed portrait is authentic, or that it belongs to the bearer. See the <a href="https://www.dmv.ca.gov/portal/driver-licenses-identification-cards/digital-signature/">California DMV guidance</a>.</p>
     <p>The prototype works offline after it is available locally. Its offline California signature check does not query revocation. Loading this hosted page contacts GitHub Pages and may create ordinary host request logs; the prototype does not send barcode or photo data to the site.</p>
+  </section>
+
+  <section aria-labelledby="revision-data">
+    <h2 id="revision-data">Card revision dates and reference data</h2>
+    <p><strong>DDB is a card design revision date, not the card's issue date.</strong> 6 CFR §37.19 lists it among the minimum data elements for the machine-readable portion of a REAL ID driver license or ID card. The rule does not publish state-by-state product rollout dates or a universal DDB cutoff. An AAMVA edition's publication date also does not establish when an issuer adopted that version.</p>
+    <p>The checker may show published calibration examples as context only. They are not expected values for every card or proof of a card's issue date:</p>
+    <ul>
+      <li><a href="https://www.flhsmv.gov/pdf/newdl/fl_2dbarcodecalibration.pdf">Florida 2D barcode calibration sheet</a> — 2019 example, AAMVA version 09; not a current-card mapping.</li>
+      <li><a href="https://dmv.nebraska.gov/sites/dmv.nebraska.gov/files/doc/dls/NE_BarcodeCalibration_2021.pdf">Nebraska 2021 calibration sheet</a> and <a href="https://dmv.nebraska.gov/sites/default/files/doc/dls/2026_Barcode_Calibration.pdf">Nebraska 2026 calibration sheet</a> — sample metadata has unresolved title/date/version discrepancies.</li>
+    </ul>
+    <p>These sources are examples, not issuer-wide cutoffs. The project keeps the missing issuer/product mappings and acquisition plan separate from this public demo.</p>
   </section>
 
   <section aria-labelledby="sources">
     <h2 id="sources">Sources and method</h2>
     <ul>
       <li><a href="https://www.dmv.ca.gov/portal/driver-licenses-identification-cards/digital-signature/">California DMV, Digital Signature</a> — describes the VC Barcode's coverage and the separate visual comparison required.</li>
-      <li><a href="https://pages.nist.gov/800-63-4/sp800-63a/ial-general/">NIST SP 800-63A-4, Identity Proofing and Enrollment</a> — current guidance separates physical-evidence validation from identity verification and requires barcode-to-print consistency and document-presence checks in applicable optical inspection processes. This identity-proofing guidance is an analogy, not a requirement for retail age checks.</li>
+      <li><a href="https://pages.nist.gov/800-63-4/sp800-63a/ial-general/">NIST SP 800-63A-4, Identity Proofing and Enrollment</a> — identity-proofing guidance for online services; it is context only, not a requirement or standard for retail age checks.</li>
       <li><a href="https://www.aafs.org/sites/default/files/media/documents/AAFS-2012-J9.pdf">AAFS Questioned Documents J9 (2012), Hidden Data: A Barcode Primer With Casework Examples</a> — examiner conference material reports readable PDF417 barcodes on counterfeit documents and discusses examining barcode data alongside the physical document. It is historical casework, not a current prevalence study.</li>
       <li><a href="https://documentsecurityalliance.org/newsletter/december-2025/">Document Security Alliance, December 2025 field report</a> — DSA board members describe a police underage-enforcement detail where recovered counterfeit licenses had readable PDF417 barcodes. This is a practitioner account, not a controlled study or representative sample.</li>
     </ul>
@@ -45,7 +56,7 @@
 
   <section aria-labelledby="local">
     <h2 id="local">Use locally</h2>
-    <p>Download the self-contained <a href="demo/barcode-check.html" download="barcode-check.html">demo page</a> to retain a local copy. Camera access may require HTTPS or localhost, depending on the browser. Images and barcode strings are processed in the browser and are not uploaded by the checker.</p>
+    <p>Download the self-contained <a href="demo/barcode-check.html">demo page</a> to retain a local copy. Camera access may require HTTPS or localhost, depending on the browser. Images and barcode strings are processed in the browser and are not uploaded by the checker.</p>
     <p><a href="demo/THIRD_PARTY_NOTICES.md">Third-party software notices</a>.</p>
   </section>
 </body>

@@ -225,18 +225,17 @@ function check(raw, today, eras){
   if (E.DDA !== undefined) {
     if (!/^[MFN]$/.test(E.DDA)) add("LOOK", NAMES.DDA, "'"+E.DDA+"' is not an allowed value.");
     else if (E.DDA === "M" && +H.version >= 9) add("LOOK", NAMES.DDA, "'M' was allowed only up to the 2010 edition; this barcode is version "+H.version+".");
-    else add("INFO", NAMES.DDA, E.DDA==="F" ? "F: REAL ID compliant." : E.DDA==="N" ? "N: not REAL ID compliant (still valid for age checks in WA)." : "M: materially compliant (2010 era).");
+    else add("INFO", NAMES.DDA, E.DDA==="F" ? "F: declares full REAL ID compliance." : E.DDA==="N" ? "N: declares not REAL ID compliant (still valid for age checks in WA)." : "M: materially compliant (2010 era).");
   }
 
-  // REAL ID federal minimum (6 CFR 37.19(h),(i)): a compliance-marked card's PDF417
-  // must carry DDB (card design revision date) and DCK (inventory control number).
-  // AAMVA marks both optional; the federal rule requires them on compliant cards.
+  // 6 CFR 37.19(h),(i) applies to REAL ID machine-readable portions. DDA=F is
+  // an encoded compliance claim, not independent proof of the physical card's status.
   if (E.DDA === "F") {
     var fedMissing = [];
     if (!("DDB" in E)) fedMissing.push("DDB card revision date (37.19(h))");
     if (!("DCK" in E)) fedMissing.push("DCK inventory control number (37.19(i))");
-    if (fedMissing.length) add("LOOK", "REAL ID barcode minimum", "Marked compliant (DDA F) but missing: "+fedMissing.join("; ")+". 6 CFR 37.19 requires both in every REAL ID card's barcode.");
-    else add("OK", "REAL ID barcode minimum", "DDB and DCK present, as 6 CFR 37.19(h),(i) requires for compliance-marked cards.");
+    if (fedMissing.length) add("LOOK", "REAL ID barcode minimum", "DDA=F declares this payload fully compliant, but it is not independent proof of card status. Missing: "+fedMissing.join("; ")+". 6 CFR 37.19 requires these elements in a REAL ID card's machine-readable portion.");
+    else add("OK", "REAL ID barcode minimum", "DDB and DCK are present. 6 CFR 37.19(h),(i) requires them in a REAL ID card's machine-readable portion; DDA=F is an encoded claim, not independent proof of card status.");
   }
 
   // Elements newer than the declared format
