@@ -25,6 +25,15 @@ function loadDesignEras(root) {
   return parseCsv(csv).map(r => Object.fromEntries(DESIGN_KEEP.map(k => [k, r[k]])));
 }
 
+// --- published DDB calibration examples ---
+const DDB_KEEP = ["issuer_abbr","ddb_example","aamva_version","evidence_kind","source_id"];
+function loadDdbCoverage(root) {
+  const csv = fs.readFileSync(path.join(root, "data", "ddb_coverage.csv"), "utf8");
+  return parseCsv(csv)
+    .filter(r => /^official calibration sheet sample/i.test(r.evidence_kind || ""))
+    .map(r => Object.fromEntries(DDB_KEEP.map(k => [k, r[k]])));
+}
+
 // --- issuers ---
 // Exported as an object keyed by IIN for fast lookup in core.js: { "636014": ["California","CA","USA"], ... }
 // Excludes rows with no IIN (blank rows) and Mexico entries (not accepted in WA per core.js comment).
@@ -63,7 +72,7 @@ function loadIssuerSignatures(root) {
   return parseCsv(csv).map(r => Object.fromEntries(SIG_KEEP.map(k => [k, r[k]])));
 }
 
-module.exports = { parseCsv, loadDesignEras, loadIssuers, loadAamvaVersions, loadIssuerSignatures };
+module.exports = { parseCsv, loadDesignEras, loadDdbCoverage, loadIssuers, loadAamvaVersions, loadIssuerSignatures };
 
 if (require.main === module) {
   const root = path.join(__dirname, "..", "..");
@@ -73,6 +82,11 @@ if (require.main === module) {
   const erasJson = JSON.stringify(eras).replace(/</g, "\\u003c");
   fs.writeFileSync(path.join(dataOut, "design_eras.json"), erasJson + "\n");
   console.log("wrote", eras.length, "design rows -> design_eras.json");
+
+  const ddb = loadDdbCoverage(root);
+  const ddbJson = JSON.stringify(ddb).replace(/</g, "\\u003c");
+  fs.writeFileSync(path.join(dataOut, "ddb_coverage.json"), ddbJson + "\n");
+  console.log("wrote", ddb.length, "public calibration examples -> ddb_coverage.json");
 
   const issuers = loadIssuers(root);
   const issuersJson = JSON.stringify(issuers).replace(/</g, "\\u003c");
