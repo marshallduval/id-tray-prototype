@@ -411,16 +411,34 @@ function ingestData(text, meta){
   show();
 }
 
-var cam = { stream:null, timer:null, busy:false, native:null, track:null, torchOn:false, tilt:0 };
+var cam = { stream:null, timer:null, busy:false, native:null, track:null, torchOn:false, torchError:false, tilt:0 };
 function camMsg(t, err){ $("camMsg").textContent = t; $("camMsg").className = err ? "err" : "note"; }
+
+function setTorch(enabled){
+  if (!cam.track) return Promise.resolve(false);
+  return cam.track.applyConstraints({ advanced:[{ torch:enabled }] }).then(function(){
+    cam.torchOn = enabled;
+    cam.torchError = false;
+    $("torch").textContent = enabled ? "Turn torch off" : "Turn torch on";
+    $("torch").setAttribute("aria-pressed", enabled ? "true" : "false");
+    return true;
+  }).catch(function(){
+    cam.torchError = true;
+    cam.torchOn = !enabled;
+    $("torch").textContent = cam.torchOn ? "Turn torch off" : "Turn torch on";
+    $("torch").setAttribute("aria-pressed", cam.torchOn ? "true" : "false");
+    return false;
+  });
+}
 
 function stopCamera(){
   if (cam.timer) clearInterval(cam.timer);
   cam.timer = null; cam.busy = false;
   if (cam.stream) cam.stream.getTracks().forEach(function(t){ t.stop(); });
-  cam.stream = null; cam.track = null; cam.torchOn = false;
+  cam.stream = null; cam.track = null; cam.torchOn = false; cam.torchError = false;
   $("video").srcObject = null;
   $("cam").hidden = true; $("stopScan").hidden = true; $("torch").hidden = true; $("zoomLbl").hidden = true; $("scan").hidden = false;
+  $("torch").disabled = false; $("torch").textContent = "Turn torch on"; $("torch").setAttribute("aria-pressed", "false");
 }
 
 function found(text){
@@ -453,11 +471,16 @@ function startCamera(){
       var cur = cam.track.getSettings ? cam.track.getSettings().zoom : null; z.value = cur || caps.zoom.min;
       $("zoomLbl").hidden = false;
     }
-    return v.play();
+    return v.play().then(function(){
+      if (!caps.torch) return;
+      $("torch").disabled = true;
+      return setTorch(true).then(function(){ $("torch").disabled = false; });
+    });
   }).then(function(){
     return pickDecoder();
   }).then(function(){
-    camMsg("Point camera at the barcode on the back of the card. Hold steady, fill the reticle, avoid glare.");
+    camMsg("Point camera at the barcode on the back of the card. Hold steady, fill the reticle, avoid glare."+
+      (cam.torchError ? " Torch could not be enabled; scanning continues without it." : (cam.torchOn ? " Torch is on." : "")), cam.torchError);
     cam.timer = setInterval(tick, 160);
   }).catch(function(e){
     stopCamera();
@@ -526,8 +549,13 @@ $("scan").onclick = startCamera;
 $("stopScan").onclick = function(){ stopCamera(); camMsg("Camera stopped."); };
 $("torch").onclick = function(){
   if (!cam.track) return;
-  cam.torchOn = !cam.torchOn;
-  cam.track.applyConstraints({ advanced:[{ torch:cam.torchOn }] }).catch(function(){ cam.torchOn = false; camMsg("Torch not available.", true); });
+  var enabled = !cam.torchOn;
+  $("torch").disabled = true;
+  setTorch(enabled).then(function(ok){
+    $("torch").disabled = false;
+    camMsg(ok ? ("Torch "+(enabled ? "on" : "off")+". Point camera at the barcode on the back of the card.") :
+      "Torch could not be "+(enabled ? "enabled" : "disabled")+"; scanning continues.", !ok);
+  });
 };
 $("zoom").oninput = function(){
   if (cam.track) cam.track.applyConstraints({ advanced:[{ zoom:+this.value }] }).catch(function(){ camMsg("Zoom not available.", true); });

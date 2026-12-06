@@ -3,7 +3,12 @@
 const { spawn } = require("child_process");
 const fs = require("fs"), path = require("path");
 const P = __dirname.replace(/\\/g, "/");
-const builtPage = path.resolve(__dirname, "..", "dist", "barcode-check.html").replace(/\\/g, "/");
+const builtPage = [
+  path.resolve(__dirname, "..", "dist", "barcode-check.html"),
+  path.resolve(__dirname, "..", "public-prototype", "dist", "barcode-check.html")
+].find(fs.existsSync);
+if (!builtPage) throw new Error("Build the prototype before running browser tests.");
+const builtPageUrl = builtPage.replace(/\\/g, "/");
 const V = require(P + "/test-fixtures/ca-uat-vectors.js");
 const uatDid = fs.readFileSync(P + "/test-fixtures/did-uat.json", "utf8");
 const prof = fs.mkdtempSync(path.join(require("os").tmpdir(), "bc-chrome-"));
@@ -21,11 +26,31 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const send = (method, params = {}) => new Promise(r => { const i = ++id; pend[i] = r; ws.send(JSON.stringify({ id: i, method, params })); });
   const ev = async (expr) => { const r = await send("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true }); if (r.result.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails)); return r.result.result.value; };
   await send("Runtime.enable"); await send("Log.enable"); await send("Page.enable");
-  await send("Page.navigate", { url: "file:///" + builtPage }); await sleep(2500);
+  await send("Emulation.setDeviceMetricsOverride", { width:390, height:844, deviceScaleFactor:1, mobile:true });
+  await send("Page.navigate", { url: "file:///" + builtPageUrl }); await sleep(2500);
   await ev(`window.__csp=[];document.addEventListener("securitypolicyviolation",e=>__csp.push(e.violatedDirective+" "+e.blockedURI));1`);
   const out = {};
   out.secureContext = await ev("window.isSecureContext");
+  out.mobileScanControlVisible = await ev(`(()=>{const b=document.getElementById('scan').getBoundingClientRect();return b.top>=0&&b.bottom<=innerHeight&&getComputedStyle(document.querySelector('.actions')).position==='sticky'})()`);
+  out.toolGuidanceCollapsedByDefault = await ev(`!document.querySelector('.tool-info').open`);
   out.sdkLoadedAtStart = await ev("typeof globalThis.cadmvVerify");
+  await ev(`(()=>{
+    window.__torchRequests=[];
+    const track={getCapabilities:()=>({torch:true}),applyConstraints:c=>{const t=c.advanced.find(x=>'torch'in x);if(t)window.__torchRequests.push(t.torch);return Promise.resolve()},stop:()=>{}};
+    Object.defineProperty(HTMLMediaElement.prototype,'srcObject',{configurable:true,get(){return this.__testStream},set(v){this.__testStream=v}});
+    HTMLMediaElement.prototype.play=()=>Promise.resolve();
+    Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:()=>Promise.resolve({getVideoTracks:()=>[track],getTracks:()=>[track]})}});
+    pickDecoder=()=>Promise.resolve();tick=()=>{};
+    startCamera();
+    return true;
+  })()`);
+  await sleep(200);
+  out.torchEnabledOnCameraStart = await ev(`__torchRequests.includes(true)&&document.getElementById('torch').getAttribute('aria-pressed')==='true'`);
+  out.torchButtonOffersOffAction = await ev(`document.getElementById('torch').textContent==='Turn torch off'`);
+  await ev(`document.getElementById('torch').click()`);
+  await sleep(50);
+  out.torchCanBeTurnedOff = await ev(`__torchRequests.includes(false)&&document.getElementById('torch').getAttribute('aria-pressed')==='false'`);
+  await ev("stopCamera()");
   const rows = `Array.from(document.querySelectorAll('#out table:nth-of-type(2) tr')).map(r=>r.innerText.replace(/\\s+/g,' ').trim())`;
   for (const s of ["good","era","future","canada","broken"]) {
     await ev(`(()=>{const e=document.getElementById('sample');e.value='${s}';e.dispatchEvent(new Event('change'));})()`); await sleep(200);
