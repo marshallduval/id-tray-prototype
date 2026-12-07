@@ -1,6 +1,6 @@
-# ID Tray prototype
+# ID Tray public prototype
 
-This is the public working prototype derived from results reviewed in the private [`id-tray-research`](https://github.com/marshallduval/id-tray-research) project. The hosted page and downloadable single-file demo are generated from the editable files under `prototype/src/`.
+This repository contains a public, limited PDF417 barcode-checking prototype associated with the private [`id-tray-research`](https://github.com/marshallduval/id-tray-research) project. It is not the broader optical-format research project. The hosted page and downloadable single-file demo are generated from the editable files under `prototype/src/`.
 
 ## Build and run
 
@@ -9,25 +9,24 @@ This is the public working prototype derived from results reviewed in the privat
 - `npm test` runs the existing unit and browser checks; Chrome is needed for the browser check.
 - After editing `data/design_eras.csv`, run `npm run data:embed`, then rebuild.
 
-The standalone checker does not make network requests while processing a barcode. The hosted landing page explains ordinary GitHub Pages request logging and the limits of each result. A "NO DATA ISSUES" verdict means only that the checks performed did not find a reason to look closer — the tool fails an ID's data with much more certainty than it can validate an ID, and never claims a card is valid. The full statement of what each check can and cannot tell you is on the page and in the private research repo's validation-levels document.
+The checker processes barcode and photo data locally. Its "NO DATA ISSUES" verdict means only that the checks performed found no reason to look closer; absence of findings is not validation, and the prototype never claims a card is valid. California signature verification is separate from the opt-in live revocation/status check. The hosted landing page may generate ordinary GitHub Pages request logs; the checker does not send barcode or photo data to the site.
 
 ## California signed barcodes
 
 For California cards carrying a VC Barcode, the checker verifies the issuer's
 cryptographic signature over the barcode data offline, against an embedded key
-snapshot. After a valid signature it offers — on an explicit button press only —
-a live revocation check, which contacts `credentials.dmv.ca.gov` and
-`api.credentials.dmv.ca.gov` (the issuer's own status service, the same one the
-DMV SDK's public verifier uses). No barcode data is sent. Every check shows an
-API interaction report (URLs, HTTP statuses, SDK messages; no personal data) that
-can be copied and saved.
+snapshot. Separately, an opt-in live revocation/status check contacts
+`credentials.dmv.ca.gov` and `api.credentials.dmv.ca.gov`. No barcode data is
+sent to those endpoints. A successful signature or status check does not
+authenticate the physical card, its printed portrait, or its bearer.
 
 ## Development
 
-This repository is generated. The source of truth is the private
-`id-tray-research` repo; `scripts/publish-public.ps1` there mirrors the
-prototype tree, data and this scaffolding, then pushes (the push auto-deploys).
-Do not edit here; edits will be overwritten by the next mirror.
+This repository is a generated public mirror. The source of truth is the
+private `id-tray-research` repository; its `scripts/publish-public.ps1` script
+publishes the prototype tree, data, and public scaffolding here. Do not edit
+this mirror directly; changes made here may be overwritten by the next publish.
+Pushes to `main` trigger the GitHub Pages build and deployment workflow.
 
 ## Source layout
 
