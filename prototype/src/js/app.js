@@ -460,6 +460,7 @@ function startCamera(){
     cam.stream = stream; cam.track = stream.getVideoTracks()[0];
     var v = $("video"); v.srcObject = stream;
     $("cam").hidden = false; $("stopScan").hidden = false; $("scan").hidden = true;
+    $("cam").scrollIntoView({ behavior: "smooth", block: "start" });
     var caps = cam.track.getCapabilities ? cam.track.getCapabilities() : {};
     $("torch").hidden = !caps.torch;
     // Android continuous autofocus (crucial for dense PDF417 macro distances)
