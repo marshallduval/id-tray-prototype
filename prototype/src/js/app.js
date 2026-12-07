@@ -171,9 +171,9 @@ function show(){
 function draw(res){
   var v = verdict(res), f = res.facts, html = "";
   if (res.devDate) html += '<p class="err"><b>DEVELOPER DATE: checked as of '+esc(res.devDate)+', not today.</b></p>';
-  // Display label: "no data issues" is about the DATA read, never a validation of the ID or the person.
+  // The headline distinguishes a known rule failure from a missing check.
   var vLabel = v === "PASS" ? "NO DATA ISSUES" : v;
-  html += '<div class="verdict '+(v==="PASS"?"ok":"look")+'">'+vLabel+'</div>';
+  html += '<div class="verdict '+(v==="PASS"?"ok":v==="COULD NOT CHECK"?"cant":"look")+'">'+vLabel+'</div>';
   if (v === "PASS") html += '<p class="note" style="margin:-6px 0 10px"><b>No data issues is not validation.</b> It means the data read broke none of the rules this tool knows.</p>';
   var ev = evidenceLevel(res);
   html += '<p class="note"><b>Evidence '+esc(ev.level)+':</b> '+esc(ev.text)+'. Barcode checks never prove the card or the person; check the front and the photo.</p>';
@@ -187,22 +187,17 @@ function draw(res){
     html += '<details open class="front-guide">' +
       '<summary>Washington ID Front-Check Guide</summary>' +
       '<ul>' +
-      '<li><b>Standard Card:</b> Must bear <code>Federal limits Apply</code> text top-right (issued since July 2018).</li>' +
-      '<li><b>Enhanced DL/ID (EDL/EID):</b> Shows a <b>U.S. flag icon</b> top-right (citizens only). Must NOT have "Federal limits Apply".</li>' +
-      '<li><b style="color:var(--look)">RED FLAG — STAR MARKING:</b> Washington cards <b>NEVER</b> use a star marking. Any star on a WA card indicates a counterfeit.</li>' +
-      '<li><b>Under 21:</b> Issued in a vertical orientation with an under-21 date banner.</li>' +
-      '<li><b>Substrate Feel:</b> Standard DL is composite laminate; EDL is 100% laser-engraved polycarbonate with tactile raised text.</li>' +
+      '<li>Compare the exact card type and design with the Washington DOL design guide. Markings vary by card type and design era; a star or its absence alone is not a counterfeit finding.</li>' +
+      '<li>Use issuer-published design examples for comparison. This tool does not verify physical features, material, or card authenticity.</li>' +
       '</ul>' +
       '<p class="note" style="margin:4px 0 0">Full guide: <code>guides/WA_FRONT_CHECK.md</code> · Issuer: <a href="https://dol.wa.gov/driver-licenses-and-permits/driver-license-designs" target="_blank" rel="noopener" style="color:var(--primary)">WA DOL Design Guide</a></p>' +
       '</details>';
   } else {
     html += '<details class="front-guide front-guide-generic">' +
-      '<summary>Front & Physical Inspection Checklist (Level 1 & 2)</summary>' +
+      '<summary>Issuer-specific front-check guidance</summary>' +
       '<ul>' +
-      '<li><b>Level 1 (Tactile & Sound):</b> Run thumb across surface to feel laser embossing / raised dates. Drop or flick card: polycarbonate produces a metallic "tin" sound; PVC sounds dull.</li>' +
-      '<li><b>Level 1 (Tilt):</b> Tilt card under white light to verify holograms, ghost image, and optically variable ink shifting.</li>' +
-      '<li><b>Level 2 (365 nm UV-A):</b> Card body must be UV-dull (no bright blue-white paper fluorescence); check for sharp state fluorescent ink seal.</li>' +
-      '<li><b>Level 2 (10x–30x Loupe):</b> Microprint text must be continuous solid line characters, never inkjet or toner halftone dots.</li>' +
+      '<li>Physical features differ by issuer, card type, and design era. Use the issuing authority’s documented examples rather than generic material, sound, UV, or magnification rules.</li>' +
+      '<li>A feature mismatch should prompt comparison with an authoritative issuer reference; this prototype cannot authenticate the physical card.</li>' +
       '</ul>' +
       '</details>';
   }
@@ -416,16 +411,34 @@ function ingestData(text, meta){
   show();
 }
 
-var cam = { stream:null, timer:null, busy:false, native:null, track:null, torchOn:false, tilt:0 };
+var cam = { stream:null, timer:null, busy:false, native:null, track:null, torchOn:false, torchError:false, tilt:0 };
 function camMsg(t, err){ $("camMsg").textContent = t; $("camMsg").className = err ? "err" : "note"; }
+
+function setTorch(enabled){
+  if (!cam.track) return Promise.resolve(false);
+  return cam.track.applyConstraints({ advanced:[{ torch:enabled }] }).then(function(){
+    cam.torchOn = enabled;
+    cam.torchError = false;
+    $("torch").textContent = enabled ? "Turn torch off" : "Turn torch on";
+    $("torch").setAttribute("aria-pressed", enabled ? "true" : "false");
+    return true;
+  }).catch(function(){
+    cam.torchError = true;
+    cam.torchOn = !enabled;
+    $("torch").textContent = cam.torchOn ? "Turn torch off" : "Turn torch on";
+    $("torch").setAttribute("aria-pressed", cam.torchOn ? "true" : "false");
+    return false;
+  });
+}
 
 function stopCamera(){
   if (cam.timer) clearInterval(cam.timer);
   cam.timer = null; cam.busy = false;
   if (cam.stream) cam.stream.getTracks().forEach(function(t){ t.stop(); });
-  cam.stream = null; cam.track = null; cam.torchOn = false;
+  cam.stream = null; cam.track = null; cam.torchOn = false; cam.torchError = false;
   $("video").srcObject = null;
   $("cam").hidden = true; $("stopScan").hidden = true; $("torch").hidden = true; $("zoomLbl").hidden = true; $("scan").hidden = false;
+  $("torch").disabled = false; $("torch").textContent = "Turn torch on"; $("torch").setAttribute("aria-pressed", "false");
 }
 
 function found(text){
@@ -458,11 +471,16 @@ function startCamera(){
       var cur = cam.track.getSettings ? cam.track.getSettings().zoom : null; z.value = cur || caps.zoom.min;
       $("zoomLbl").hidden = false;
     }
-    return v.play();
+    return v.play().then(function(){
+      if (!caps.torch) return;
+      $("torch").disabled = true;
+      return setTorch(true).then(function(){ $("torch").disabled = false; });
+    });
   }).then(function(){
     return pickDecoder();
   }).then(function(){
-    camMsg("Point camera at the barcode on the back of the card. Hold steady, fill the reticle, avoid glare.");
+    camMsg("Point camera at the barcode on the back of the card. Hold steady, fill the reticle, avoid glare."+
+      (cam.torchError ? " Torch could not be enabled; scanning continues without it." : (cam.torchOn ? " Torch is on." : "")), cam.torchError);
     cam.timer = setInterval(tick, 160);
   }).catch(function(e){
     stopCamera();
@@ -531,8 +549,13 @@ $("scan").onclick = startCamera;
 $("stopScan").onclick = function(){ stopCamera(); camMsg("Camera stopped."); };
 $("torch").onclick = function(){
   if (!cam.track) return;
-  cam.torchOn = !cam.torchOn;
-  cam.track.applyConstraints({ advanced:[{ torch:cam.torchOn }] }).catch(function(){ cam.torchOn = false; camMsg("Torch not available.", true); });
+  var enabled = !cam.torchOn;
+  $("torch").disabled = true;
+  setTorch(enabled).then(function(ok){
+    $("torch").disabled = false;
+    camMsg(ok ? ("Torch "+(enabled ? "on" : "off")+". Point camera at the barcode on the back of the card.") :
+      "Torch could not be "+(enabled ? "enabled" : "disabled")+"; scanning continues.", !ok);
+  });
 };
 $("zoom").oninput = function(){
   if (cam.track) cam.track.applyConstraints({ advanced:[{ zoom:+this.value }] }).catch(function(){ camMsg("Zoom not available.", true); });

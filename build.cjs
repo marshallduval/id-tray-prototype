@@ -18,6 +18,7 @@ const replacements = [
   [/\{\{ZX_WASM\}\}/, read("assets/decoder.wasm.base64")],
   [/\{\{CA_SDK\}\}/, safeScript(read("ca-sdk.js.txt"))],
   [/\{\{DESIGN_ERAS\}\}/, read("data/design_eras.json").trim()],
+  [/\{\{DDB_COVERAGE\}\}/, read("data/ddb_coverage.json").trim()],
   [/\{\{CA_DID\}\}/, read("data/ca-did.json").trim()],
   [/\{\{ISSUERS\}\}/, read("data/issuers.json").trim()],
   [/\{\{AAMVA_VERSIONS\}\}/, read("data/aamva_versions.json").trim()],
@@ -27,7 +28,7 @@ for (const [pattern, replacement] of replacements) {
   if (!pattern.test(html)) throw new Error(`Build placeholder not found: ${pattern}`);
   html = html.replace(pattern, () => replacement);
 }
-if (/\{\{(?:ZX_WASM|CA_SDK|DESIGN_ERAS|CA_DID|ISSUERS|AAMVA_VERSIONS|ISSUER_SIGNATURES)\}\}/.test(html)) {
+if (/\{\{(?:ZX_WASM|CA_SDK|DESIGN_ERAS|DDB_COVERAGE|CA_DID|ISSUERS|AAMVA_VERSIONS|ISSUER_SIGNATURES)\}\}/.test(html)) {
   throw new Error("Unresolved build placeholder");
 }
 

@@ -8,10 +8,12 @@
   button.primary:hover, button.primary:active { background: #004ea1; }
   button.subtle { background: #f0f0f0; border-color: #d0d0d0; }
   .actions { display: flex; flex-wrap: wrap; align-items: center; margin: 8px 0 4px; }
-  .sample-bar { display: flex; align-items: center; margin: 4px 0 10px; background: #f2f5f9; padding: 6px 10px; border-radius: 6px; border: 1px solid #d9e2ec; }
-  .sample-bar select { flex: 1; min-height: 38px; padding: 6px 8px; font-size: .95rem; border: 1px solid #bcccdc; border-radius: 4px; background: #fff; cursor: pointer; max-width: 100%; }
+  .sample-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 4px 0 10px; background: #f2f5f9; padding: 6px 10px; border-radius: 6px; border: 1px solid #d9e2ec; }
+  .sample-bar select { flex: 1; min-width: 0; min-height: 38px; padding: 6px 8px; font-size: .95rem; border: 1px solid #bcccdc; border-radius: 4px; background: #fff; cursor: pointer; max-width: 100%; }
+  .tool-info { margin: 12px 0; }
+  .tool-info summary { font-weight: 600; cursor: pointer; }
   .verdict { font-size: 1.6rem; font-weight: 700; padding: 10px; border-radius: 8px; margin: 10px 0; color: #fff; }
-  .verdict.ok { background: var(--ok); } .verdict.look { background: var(--look); }
+  .verdict.ok { background: var(--ok); } .verdict.look { background: var(--look); } .verdict.cant { background: var(--cant); }
   .big { font-size: 1.3rem; font-weight: 700; }
   table { border-collapse: collapse; width: 100%; font-size: .9rem; }
   td, th { border-bottom: 1px solid #ccc; padding: 4px 6px; text-align: left; vertical-align: top; }
@@ -34,3 +36,8 @@
   .revocation-box { border: 1px solid #b3261e; border-radius: 6px; padding: 8px 12px; margin: 6px 0; background: #fff8f8; font-size: .88rem; }
   .revocation-box p { margin: 0 0 6px; }
   .revocation-box button { font-size: .88rem; min-height: 36px; padding: 5px 12px; }
+  @media (max-width: 600px) {
+    body { padding: 8px; }
+    .actions { position: sticky; top: 0; z-index: 3; margin: 4px -8px; padding: 4px 8px; background: #fff; border-bottom: 1px solid #d0d7de; }
+    #cam video { max-height: 48vh; }
+  }

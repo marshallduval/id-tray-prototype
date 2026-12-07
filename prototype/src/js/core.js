@@ -1,11 +1,12 @@
 // CORE-START (pure functions; tested by test-barcode-check.js)
-var RULES_DATE = "2026-11-24";
+var RULES_DATE = "2026-12-05";
 
 // Reference tables: populated at runtime from embedded JSON (see initData()).
 // Fallback defaults ensure tests that call check() before initData() still work.
 var EDITIONS = {};   // aamva_version_str -> [edition_published_or_null, edition_name]
 var IINS = {};       // iin_str -> [issuer_name, abbr, country]
 var ISSUER_SIGS = []; // array of issuer_signatures rows
+var DDB_COVERAGE = []; // published calibration examples; context only, never a hard expectation
 
 // A VC Barcode is base64 of CBOR-LD; CBOR-LD starts with bytes d9 cb 1d, which is "2csd" in base64.
 function caIsVc(v){ return typeof v === "string" && /^2csd[A-Za-z0-9+\/]{20,}={0,2}$/.test(v.replace(/\s+$/, "")); }
@@ -123,6 +124,19 @@ function check(raw, today, eras){
   var iss = IINS[H.iin];
   if (iss) { facts.issuer = iss[0]+" ("+iss[1]+")"; facts.issuerAbbr = iss[1]; add("OK", "Issuer number "+H.iin, iss[0]); }
   else add("CANT", "Issuer number "+H.iin, "Not in this table. Check the AAMVA IIN list.");
+  if (iss) {
+    var calibrationRefs = DDB_COVERAGE.filter(function(row){
+      return row.issuer_abbr === iss[1] && /^official calibration sheet sample/i.test(row.evidence_kind || "");
+    });
+    if (calibrationRefs.length) {
+      var refs = calibrationRefs.map(function(row){
+        return row.source_id+": DDB "+(row.ddb_example || "not recorded")+
+          (row.aamva_version ? ", AAMVA version "+row.aamva_version : ", AAMVA version not recovered");
+      });
+      add("INFO", "Published calibration examples", refs.join("; ")+
+        ". Sample metadata only; not an expected value for every card or proof of its issue date.");
+    }
+  }
   var country = E.DCG || (iss ? iss[2] : null);
   facts.country = country || "?";
   if (iss && E.DCG && E.DCG !== iss[2]) add("LOOK", "Country", "Barcode says "+E.DCG+"; issuer number belongs to "+iss[2]+".");
@@ -192,11 +206,11 @@ function check(raw, today, eras){
     }
     if (ed && ed[0]) {
       var edDate = new Date(ed[0]+"-01T00:00:00Z");
-      if (iss_d < edDate) add("LOOK", "Format vs issue date", "Issued "+iso(iss_d)+" but uses a format first published "+ed[0]+". A card cannot use a format that did not exist yet.");
+      if (iss_d < edDate) add("INFO", "Format vs issue date", "The AAMVA edition is recorded as published "+ed[0]+", after this issue date. Publication date does not establish when an issuer adopted a version; compare with issuer-specific evidence.");
       else {
         var gap = (iss_d - edDate) / (365.25*864e5);
-        if (gap > 10) add("LOOK", "Format vs issue date", "Issued "+iso(iss_d)+" with a format from "+ed[0]+" ("+Math.floor(gap)+" years older). Compare with the issuer's current design.");
-        else add("OK", "Format vs issue date", "Format "+ed[0]+" fits issue date.");
+        if (gap > 10) add("INFO", "Format vs issue date", "This AAMVA edition was published "+ed[0]+" ("+Math.floor(gap)+" years before issue). Issuer adoption and continued use are not mapped, so this is not a failure; compare with issuer-specific evidence.");
+        else add("INFO", "Format vs issue date", "AAMVA edition publication date is "+ed[0]+". This does not establish the issuer's adoption date.");
       }
     }
     if (rev && rev > iss_d) add("LOOK", "Design date vs issue date", "Card revision date "+iso(rev)+" is after the issue date.");
@@ -211,18 +225,17 @@ function check(raw, today, eras){
   if (E.DDA !== undefined) {
     if (!/^[MFN]$/.test(E.DDA)) add("LOOK", NAMES.DDA, "'"+E.DDA+"' is not an allowed value.");
     else if (E.DDA === "M" && +H.version >= 9) add("LOOK", NAMES.DDA, "'M' was allowed only up to the 2010 edition; this barcode is version "+H.version+".");
-    else add("INFO", NAMES.DDA, E.DDA==="F" ? "F: REAL ID compliant." : E.DDA==="N" ? "N: not REAL ID compliant (still valid for age checks in WA)." : "M: materially compliant (2010 era).");
+    else add("INFO", NAMES.DDA, E.DDA==="F" ? "F: declares full REAL ID compliance." : E.DDA==="N" ? "N: declares not REAL ID compliant (still valid for age checks in WA)." : "M: materially compliant (2010 era).");
   }
 
-  // REAL ID federal minimum (6 CFR 37.19(h),(i)): a compliance-marked card's PDF417
-  // must carry DDB (card design revision date) and DCK (inventory control number).
-  // AAMVA marks both optional; the federal rule requires them on compliant cards.
+  // 6 CFR 37.19(h),(i) applies to REAL ID machine-readable portions. DDA=F is
+  // an encoded compliance claim, not independent proof of the physical card's status.
   if (E.DDA === "F") {
     var fedMissing = [];
     if (!("DDB" in E)) fedMissing.push("DDB card revision date (37.19(h))");
     if (!("DCK" in E)) fedMissing.push("DCK inventory control number (37.19(i))");
-    if (fedMissing.length) add("LOOK", "REAL ID barcode minimum", "Marked compliant (DDA F) but missing: "+fedMissing.join("; ")+". 6 CFR 37.19 requires both in every REAL ID card's barcode.");
-    else add("OK", "REAL ID barcode minimum", "DDB and DCK present, as 6 CFR 37.19(h),(i) requires for compliance-marked cards.");
+    if (fedMissing.length) add("LOOK", "REAL ID barcode minimum", "DDA=F declares this payload fully compliant, but it is not independent proof of card status. Missing: "+fedMissing.join("; ")+". 6 CFR 37.19 requires these elements in a REAL ID card's machine-readable portion.");
+    else add("OK", "REAL ID barcode minimum", "DDB and DCK are present. 6 CFR 37.19(h),(i) requires them in a REAL ID card's machine-readable portion; DDA=F is an encoded claim, not independent proof of card status.");
   }
 
   // Elements newer than the declared format
@@ -245,7 +258,7 @@ function check(raw, today, eras){
     else if (hasZce && !vc)
       add("LOOK", "California signed barcode malformed", "A ZCE field is present but is not a VC Barcode (CBOR-LD).");
     else if (vc && iss_d && iss_d < new Date(vcbStart))
-      add("LOOK", "California signed barcode too early", "Issued "+iso(iss_d)+", but signed barcodes started "+cut+".");
+      add("INFO", "California signed barcode too early", "Issued "+iso(iss_d)+", before the DMV's stated first-addition date "+cut+". California DMV UAT vectors contain earlier issue dates with a VC Barcode, so date alone is not treated as a failure.");
     else if (!hasZce && iss_d)
       add("INFO", "California signed barcode", "Issued before "+cut+": none expected.");
     if (vc) add("CANT", "California signed barcode (ZCE)", "Present. Signature not checked.");
@@ -302,6 +315,8 @@ function evidenceLevel(result){
   if (!IINS[p.header.iin]) return { level:"B0", text:"Issuer not known" };
   var look = c.some(function(x){ return x.level === "LOOK"; });
   if (look) return { level:"B1", text:"Readable, known issuer; something needs a closer look" };
+  var cant = c.some(function(x){ return x.level === "CANT"; });
+  if (cant) return { level:"B1", text:"Readable, known issuer; one or more checks could not be completed" };
   var signed = c.some(function(x){ return x.level === "OK" && x.what === "California signature: valid"; });
   if (signed) return { level:"B4", text:"Issuer signature verified (data unaltered; does not prove the card or the person)" };
   if (result.facts && result.facts.era && result.facts.era.structural) return { level:"B3", text:"Matches a recorded design" };
@@ -333,14 +348,16 @@ function observation(result, today, decodedFrom){
     has_zce_vc: caIsVc(E.ZCE) ? "yes" : ("ZCE" in E ? "malformed" : "no"),
     has_sig: "SIG" in E ? "yes" : "no",
     decoded_from: /^(camera|photo|paste|test)$/.test(decodedFrom || "") ? decodedFrom : "paste",
-    verdict: verdict(result) === "PASS" ? "pass" : "look_closer",
+    verdict: verdict(result) === "PASS" ? "pass" : verdict(result) === "LOOK CLOSER" ? "look_closer" : "could_not_check",
     notes: p.repaired ? "separators repaired" : ""
   };
   return OBS_COLUMNS.map(function(c){ var v = String(row[c]); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(",");
 }
 
 function verdict(result){
-  return result.checks.some(function(c){ return c.level==="LOOK" || c.level==="CANT"; }) ? "LOOK CLOSER" : "PASS";
+  if (result.checks.some(function(c){ return c.level==="LOOK"; })) return "LOOK CLOSER";
+  if (result.checks.some(function(c){ return c.level==="CANT"; })) return "COULD NOT CHECK";
+  return "PASS";
 }
 
 // Made-up test data. Fictional people and numbers. Not copied from any card.
@@ -365,4 +382,5 @@ function initData(){
   var iins = readEl("issuers"); if (iins) IINS = iins;
   var vers = readEl("aamva-versions"); if (vers) EDITIONS = vers;
   var sigs = readEl("issuer-signatures"); if (Array.isArray(sigs)) ISSUER_SIGS = sigs;
+  var ddb = readEl("ddb-coverage"); if (Array.isArray(ddb)) DDB_COVERAGE = ddb;
 }
