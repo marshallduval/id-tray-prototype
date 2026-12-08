@@ -139,6 +139,64 @@ function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&
 // Must run before the first check() call.
 initData();
 var showSeq = 0, ERAS = null;
+// Session log: accumulates one entry per scan; cleared on page load.
+var sessionLog = [], SESSION_TS = (function(){
+  var d = new Date();
+  function p2(n){ return (n<10?"0":"")+n; }
+  return d.getUTCFullYear()+""+p2(d.getUTCMonth()+1)+""+p2(d.getUTCDate())+"-"+p2(d.getUTCHours())+p2(d.getUTCMinutes())+p2(d.getUTCSeconds());
+})();
+// Build the PII-free JSON report object from a check result.
+function buildReport(res){
+  var p = res.parsed, H = p && p.header, E = p ? p.el : {};
+  var country = (H && IINS[H.iin]) ? IINS[H.iin][2] : (E.DCG || null);
+  var dateCountry = country || "USA";
+  var iss_d = H ? parseDate(E.DBD, dateCountry) : null;
+  var exp = H ? parseDate(E.DBA, dateCountry) : null;
+  var rev = H ? parseDate(E.DDB, dateCountry) : null;
+  var issuerAbbr = (H && IINS[H.iin]) ? IINS[H.iin][1] : "UNKNOWN";
+  var v = verdict(res);
+  var ev = evidenceLevel(res);
+  // ca_signature field
+  var caField = "not_checked";
+  res.checks.forEach(function(c){
+    if (c.what === "California signature: valid") caField = "valid";
+    else if (c.what === "California signature: invalid") caField = "invalid";
+    else if (c.what === "California signature: could not check") caField = "not_checked";
+    else if (c.what === "California signed barcode missing") caField = "not_checked";
+  });
+  if (issuerAbbr !== "CA") caField = "not_applicable";
+  var flags = res.checks.filter(function(c){ return c.level === "LOOK" || c.level === "CANT"; }).map(function(c){ return c.what; });
+  return {
+    tool_version: "prototype",
+    generated_at: new Date().toISOString(),
+    issuer: issuerAbbr,
+    aamva_version: H ? (+H.version || null) : null,
+    issue_year: iss_d ? iss_d.getUTCFullYear() : null,
+    issue_month: iss_d ? iss_d.getUTCMonth()+1 : null,
+    expiry_year: exp ? exp.getUTCFullYear() : null,
+    ddb_year: rev ? rev.getUTCFullYear() : null,
+    ddb_month: rev ? rev.getUTCMonth()+1 : null,
+    verdict: v === "PASS" ? "NO DATA ISSUES" : v === "LOOK CLOSER" ? "LOOK CLOSER" : "COULD NOT CHECK",
+    flags: flags,
+    evidence_level: ev.level,
+    ca_signature: caField,
+    notes: ""
+  };
+}
+// Trigger a file download in the browser.
+function downloadFile(filename, text, mime){
+  var blob = new Blob([text], { type: mime || "application/json" });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a"); a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
+}
+// Timestamp string for filenames: YYYYMMDD-HHMMSS local time.
+function fileTs(){
+  var d = new Date();
+  function p2(n){ return (n<10?"0":"")+n; }
+  return d.getFullYear()+""+p2(d.getMonth()+1)+""+p2(d.getDate())+"-"+p2(d.getHours())+p2(d.getMinutes())+p2(d.getSeconds());
+}
 function designEras(){
   if (!ERAS) { try { ERAS = JSON.parse(document.getElementById("design-eras").textContent); } catch (e) { ERAS = []; } }
   return ERAS;
@@ -235,6 +293,11 @@ function draw(res){
     'No name, address, birth date, ID number or barcode text. Nothing is sent: copy it yourself if you want to share it.</p>' +
     '<textarea id="obsText" readonly style="min-height:4rem">' + esc(OBS_COLUMNS.join(",") + "\n" + obs) + '</textarea>' +
     '<button type="button" id="obsCopy">Copy observation</button></details>';
+  // JSON download buttons (PII-free; shown only when a result is available)
+  html += '<div class="download-bar" style="margin:12px 0;display:flex;gap:8px;flex-wrap:wrap">' +
+    '<button type="button" id="dlReport">Download report (JSON)</button>' +
+    '<button type="button" id="dlSession">Download session log (JSONL)</button>' +
+    '</div>';
   $("out").innerHTML = html;
   caRevChecking = false;
   if (obs) $("obsCopy").onclick = function(){
@@ -250,6 +313,18 @@ function draw(res){
     var done = function(){ camMsg("Report copied. Nothing else was sent."); };
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(caLogText(res)).then(done, function(){ done(); });
     else { var r = document.createRange(); r.selectNodeContents(document.body); done(); }
+  };
+  // Build report now and append to session log
+  var report = buildReport(res);
+  sessionLog.push(report);
+  var dlReport = document.getElementById("dlReport");
+  if (dlReport) dlReport.onclick = function(){
+    downloadFile("id-check-report-"+fileTs()+".json", JSON.stringify(buildReport(res), null, 2), "application/json");
+  };
+  var dlSession = document.getElementById("dlSession");
+  if (dlSession) dlSession.onclick = function(){
+    var jsonl = sessionLog.map(function(r){ return JSON.stringify(r); }).join("\n") + "\n";
+    downloadFile("id-check-log-"+SESSION_TS+".jsonl", jsonl, "application/x-ndjson");
   };
 }
 // Plain-text report of the California API interaction. Structure only: URLs, HTTP statuses,

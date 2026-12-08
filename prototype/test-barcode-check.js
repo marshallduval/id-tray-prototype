@@ -34,7 +34,7 @@ const flCheck = api.check(flSample, today);
 expect("FL published calibration examples are shown as nonbinding context", has(flCheck, "INFO", "Published calibration examples") && /not an expected value/.test(flCheck.checks.filter(c => c.what === "Published calibration examples")[0].detail));
 
 const f = api.check(api.SAMPLES.future, today);
-expect("future: publication date is advisory, not an issuer adoption finding", has(f, "INFO", "Format vs issue date") && !has(f, "LOOK", "Format vs issue date"));
+expect("future: publication date after issue date is impossible: look closer", has(f, "LOOK", "Format vs issue date") && !has(f, "INFO", "Format vs issue date"));
 expect("future: under 21", has(f, "LOOK", "Age"));
 expect("future: DDJ matches DOB+21", !has(f, "LOOK", "Under 21 until"));
 

@@ -206,7 +206,10 @@ function check(raw, today, eras){
     }
     if (ed && ed[0]) {
       var edDate = new Date(ed[0]+"-01T00:00:00Z");
-      if (iss_d < edDate) add("INFO", "Format vs issue date", "The AAMVA edition is recorded as published "+ed[0]+", after this issue date. Publication date does not establish when an issuer adopted a version; compare with issuer-specific evidence.");
+      // LOOK (not INFO) when the edition was published AFTER the card's issue date: a card cannot
+      // encode a format that did not yet exist. Publication date does not prove adoption, but
+      // issuing before publication is impossible, so this warrants a closer look.
+      if (iss_d < edDate) add("LOOK", "Format vs issue date", "The AAMVA edition is recorded as published "+ed[0]+", after this issue date ("+iso(iss_d)+"). A card cannot use a format published after it was issued. Confirm the issue date and the edition on the card front.");
       else {
         var gap = (iss_d - edDate) / (365.25*864e5);
         if (gap > 10) add("INFO", "Format vs issue date", "This AAMVA edition was published "+ed[0]+" ("+Math.floor(gap)+" years before issue). Issuer adoption and continued use are not mapped, so this is not a failure; compare with issuer-specific evidence.");
