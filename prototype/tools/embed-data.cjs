@@ -36,14 +36,13 @@ function loadDdbCoverage(root) {
 
 // --- issuers ---
 // Exported as an object keyed by IIN for fast lookup in core.js: { "636014": ["California","CA","USA"], ... }
-// Excludes rows with no IIN (blank rows) and Mexico entries (not accepted in WA per core.js comment).
-const MEXICO_IINS = new Set(["636056","636057"]);
+// Excludes rows with no IIN (blank rows).
 function loadIssuers(root) {
   const csv = fs.readFileSync(path.join(root, "data", "issuers.csv"), "utf8");
   const rows = parseCsv(csv);
   const obj = {};
   for (const r of rows) {
-    if (!r.iin || MEXICO_IINS.has(r.iin)) continue;
+    if (!r.iin) continue;
     obj[r.iin] = [r.issuer, r.abbr, r.country];
   }
   return obj;
