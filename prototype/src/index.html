@@ -9,11 +9,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Barcode check (prototype v0.3)</title>
+<title>Barcode check (prototype v0.4)</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<h1>Barcode check <span class="note">prototype v0.3, rules dated 2026-12-05</span></h1>
+<h1>Barcode check <span class="note">prototype v0.4, rules dated 2026-12-07</span></h1>
 <div class="actions">
   <button id="scan" class="primary">Scan with camera</button>
   <button id="stopScan" hidden>Stop camera</button>
@@ -32,22 +32,22 @@
   <span class="note" style="margin-right:8px;font-weight:600">Quick demo:</span>
   <select id="quickSample" aria-label="Load made-up test card for instant demo">
     <option value="">Choose a test card for instant demo…</option>
-    <option value="good">Sample 1: Consistent Washington Card (Age 36, PASS)</option>
-    <option value="future">Sample 2: Under 21 Card (Age 18, UNDER 21)</option>
-    <option value="era">Sample 3: Older AAMVA edition; issuer adoption unknown</option>
-    <option value="canada">Sample 4: Canadian Card (BC date order, PASS)</option>
-    <option value="broken">Sample 5: Missing fields &amp; bad dates (LOOK CLOSER)</option>
+    <option value="good">Sample 1: Consistent WA card (age 36, all checks pass)</option>
+    <option value="future">Sample 2: Under-21 WA card (age 18, UNDER 21 flagged)</option>
+    <option value="era">Sample 3: Older AAMVA edition; adoption window open</option>
+    <option value="canada">Sample 4: Canadian BC card (YYYYMMDD date order, passes)</option>
+    <option value="broken">Sample 5: Structurally broken card (missing fields, bad dates)</option>
   </select>
   <button type="button" id="devToggle" class="subtle">Developer menu</button>
 </div>
 <details class="tool-info">
 <summary>About this tool and its limits</summary>
-<p class="note">Offline ID barcode checker for the data on the back of a US or Canadian ID. It can find many reasons a barcode's data is not valid. It cannot validate an ID. A "no issues" result means the data read did not break the rules this tool knows — nothing more.</p>
-<p class="note"><b>How to read the result:</b> <b>LOOK CLOSER</b> means a specific known rule was not met; <b>COULD NOT CHECK</b> means a needed reference, issuer or signature key was unavailable; <b>NO DATA ISSUES</b> means only that the checks performed found no known issue. None validates an ID. Point the camera at the PDF417 barcode, or read a photo.</p>
-<p class="note"><b>Important limits:</b> a valid California signature covers only selected barcode data. California DMV says its signature does not protect the printed text or portrait. Compare the barcode fields with the card, compare the portrait with the presenter, and check the physical card's features separately. This tool does not check the card's physical security features, does not authenticate the bearer, and — unless you request the live revocation check — does not contact any server. <a href="https://www.dmv.ca.gov/portal/driver-licenses-identification-cards/digital-signature/" target="_blank" rel="noopener" style="color:var(--primary)">California DMV source</a> · <a href="https://pages.nist.gov/800-63-4/sp800-63a/ial-general/" target="_blank" rel="noopener" style="color:var(--primary)">NIST evidence-validation guidance (identity-proofing context)</a></p>
+<p class="note">Offline ID barcode checker for the data on the back of a US or Canadian driver's licence or ID. It checks structural rules, date plausibility, and--for California--the issuer's digital signature. It cannot validate an ID. A "no issues" result means the data read did not break the rules this tool knows -- nothing more.</p>
+<p class="note"><b>How to read the result:</b> <b>LOOK CLOSER</b> means a specific known rule was not met; <b>COULD NOT CHECK</b> means a needed reference, issuer or signature key was unavailable; <b>NO DATA ISSUES</b> means only that the checks performed found no known issue. None validates an ID. Point the camera at the PDF417 barcode, or read a photo. Date checks flag impossible combinations: a birth year after the issue date, an age over 123 (the verified human longevity record is 122), or an expiry before the issue date.</p>
+<p class="note"><b>Important limits:</b> a valid California signature covers only selected barcode data. California DMV says its signature does not protect the printed text or portrait. Compare the barcode fields with the card, compare the portrait with the presenter, and check the physical card's features separately. This tool does not check the card's physical security features, does not authenticate the bearer, and — unless you request the live revocation check — does not contact any server. <a href="https://www.dmv.ca.gov/portal/driver-licenses-identification-cards/digital-signature/" target="_blank" rel="noopener" style="color:var(--primary)">California DMV source</a> · <a href="https://pages.nist.gov/800-63-4/sp800-63a/ial-general/" target="_blank" rel="noopener" style="color:var(--primary)">NIST evidence-validation guidance (identity-proofing context)</a> AAMVA version coverage: this tool carries issuer data for 72 jurisdictions (US states, DC, territories, and Canadian provinces, plus two Mexican states). Evidence grades for each check range from B0 (rule specification only) to B4 (observed specimen); see CONCEPT_BARCODE_CHECK_CHECKS.md for the full table.</p>
 <details class="front-guide front-guide-generic"><summary>What this tool can and cannot tell you</summary>
 <ul>
-<li><b>Can, within known rules:</b> flag impossible dates, country/date-order conflicts, missing mandatory AAMVA fields, subfile offsets that exceed the barcode, a California signature that does not verify, or a live status that does not verify.</li>
+<li><b>Can, within known rules:</b> flag impossible dates, country/date-order conflicts, missing mandatory AAMVA fields, subfile offsets that exceed the barcode, a California signature that does not verify, or a live status that does not verify, a birth date after the issue date, or an age over 123.</li>
 <li><b>Can, within its scope:</b> confirm the data is self-consistent, and for California cards verify the issuer's cryptographic signature over the barcode data (offline) and, on your request, the current revocation status (live).</li>
 <li><b>Cannot check:</b> unknown issuers or versions, unavailable signing keys, and gaps in issuer-specific design history. These are reported separately from a known rule failure.</li>
 <li><b>Cannot:</b> verify any physical security feature (substrate, holograms, microprint, tactile print), match the portrait to the presenter, authenticate the bearer, or prove a card is genuine. Those stay human checks; see the front-check guides.</li>
@@ -65,11 +65,11 @@
       <button id="clear">Clear</button>
       <select id="sample" aria-label="Load made-up test data">
         <option value="">Load made-up test data…</option>
-        <option value="good">Test 1: consistent card</option>
-        <option value="era">Test 2: older edition; issuer adoption unknown</option>
-        <option value="future">Test 3: newer edition; adoption unknown, under 21</option>
-        <option value="canada">Test 4: Canadian date order</option>
-        <option value="broken">Test 5: missing fields, bad dates</option>
+        <option value="good">Test 1: consistent WA card (passes)</option>
+        <option value="era">Test 2: older AAMVA edition; adoption unknown</option>
+        <option value="future">Test 3: newer edition, under-21 card</option>
+        <option value="canada">Test 4: Canadian BC date order</option>
+        <option value="broken">Test 5: missing fields and bad dates</option>
       </select>
     </div>
   </div>
