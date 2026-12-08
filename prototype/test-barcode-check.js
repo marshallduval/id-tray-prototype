@@ -59,12 +59,12 @@ expect("unknown AAMVA version is could not check, not a rule failure", api.verdi
 const plain = api.SAMPLES.good.replace(/\u001e/g, "\n").replace(/\r/g, "\n");
 expect("plain newlines still parse", api.verdict(api.check(plain, today)) === "PASS");
 
-// Issuer table: all 70 US and Canadian IINs from the AAMVA page (fetched 2026-11-25).
+// Issuer table: all 72 AAMVA IINs (US, Canadian, and Mexican) from the AAMVA page.
 const ids = Object.keys(api.IINS);
-expect("IIN table has 70 entries", ids.length === 70);
+expect("IIN table has 72 entries", ids.length === 72);
 expect("IIN table: 13 Canadian", ids.filter(k => api.IINS[k][2] === "CAN").length === 13);
 expect("IIN table: all keys are 6 digits", ids.every(k => /^\d{6}$/.test(k)));
-expect("IIN table: no Mexican entries", !("636056" in api.IINS) && !("636057" in api.IINS));
+expect("IIN table: Mexican entries present (636056 Coahuila, 636057 Hidalgo)", "636056" in api.IINS && "636057" in api.IINS);
 expect("IIN table: Colorado fixed to CO", api.IINS["636020"][1] === "CO");
 const ny = api.SAMPLES.good.replace("ANSI 636045", "ANSI 636001");
 expect("New York number is now known", !api.check(ny, today).checks.some(c => c.level === "CANT" && c.what.indexOf("Issuer number") === 0));
