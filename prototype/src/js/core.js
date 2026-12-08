@@ -1,5 +1,5 @@
 // CORE-START (pure functions; tested by test-barcode-check.js)
-var RULES_DATE = "2026-12-05";
+var RULES_DATE = "2026-12-07";
 
 // Reference tables: populated at runtime from embedded JSON (see initData()).
 // Fallback defaults ensure tests that call check() before initData() still work.
@@ -189,7 +189,7 @@ function check(raw, today, eras){
     var age = yearsBetween(dob, T); facts.age = age;
     if (age < 21) add("LOOK", "Age", "UNDER 21. Age "+age+". 21 on "+iso(addYears(dob,21))+".");
     else add("OK", "Age", age+" today.");
-    if (age > 120 || dob > T) add("LOOK", "Date of birth", "Not plausible.");
+    if (age > 123 || dob > T) add("LOOK", "Date of birth", "Not plausible. Age " + age + " exceeds the verified human longevity record (122 years, Jeanne Calment 1875-1997).");
   }
   if (exp) {
     if (exp < T) add("LOOK", "Expiry", "EXPIRED on "+iso(exp)+". Not valid for age checks in Washington (WAC 314-11-025(2)).");
@@ -197,7 +197,7 @@ function check(raw, today, eras){
   }
   if (iss_d) {
     if (iss_d > T) add("LOOK", "Issue date", "In the future.");
-    if (dob && iss_d < dob) add("LOOK", "Issue date", "Before date of birth.");
+    if (dob && iss_d < dob) add("LOOK", "Issue date", "Before date of birth -- a person cannot have been issued an ID before they were born ("+iso(dob)+" vs issued "+iso(iss_d)+").");
     if (exp && exp <= iss_d) add("LOOK", "Expiry", "Not after issue date.");
     if (exp && exp > iss_d) {
       var yrs = (exp - iss_d) / (365.25*864e5);
