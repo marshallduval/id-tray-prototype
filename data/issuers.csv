@@ -64,8 +64,8 @@ iin,issuer,abbr,country,source_id,date_seen
 636053,Tennessee,TN,USA,S-AAMVA-IIN,2026-11-25
 636054,Nebraska,NE,USA,S-AAMVA-IIN,2026-11-25
 636055,Georgia,GA,USA,S-AAMVA-IIN,2026-11-25
-636056,Coahuila,MX-COA,MEX,S-AAMVA-IIN,2026-12-07
-636057,Hidalgo,MX-HGO,MEX,S-AAMVA-IIN,2026-12-07
+636056,Coahuila,MX-COA,MEX,S-AAMVA-IIN,2026-12-07,"Added 2026-12-07; listed on AAMVA IIN page but omitted from earlier data import"
+636057,Hidalgo,MX-HGO,MEX,S-AAMVA-IIN,2026-12-07,"Added 2026-12-07; listed on AAMVA IIN page but omitted from earlier data import"
 636058,Oklahoma,OK,USA,S-AAMVA-IIN,2026-11-25
 636059,Alaska,AK,USA,S-AAMVA-IIN,2026-11-25
 636060,Wyoming,WY,USA,S-AAMVA-IIN,2026-11-25

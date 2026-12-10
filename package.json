@@ -1,11 +1,15 @@
 {
   "name": "id-tray-prototype",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": false,
   "description": "Public working prototype for the ID Tray research project",
   "scripts": {
     "build": "node build.cjs",
     "data:embed": "node prototype/tools/embed-data.cjs",
-    "test": "node prototype/test-all.js"
+    "test": "node prototype/test-all.js",
+    "test:browser": "node prototype/test-all.js --browser"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
   }
 }

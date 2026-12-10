@@ -1,13 +1,14 @@
 # ID Tray public prototype
 
-This repository contains a public, limited PDF417 barcode-checking prototype associated with the private [`id-tray-research`](https://github.com/marshallduval/id-tray-research) project. It is not the broader optical-format research project. The hosted page and downloadable single-file demo are generated from the editable files under `prototype/src/`.
+This repository contains a public, limited PDF417 barcode-checking prototype associated with the private [`id-tray-research`](https://github.com/marshallduval/id-tray-research) project. It is not the broader optical-format research project. The hosted page and downloadable single-file demo are generated from the modular source under `prototype/src/`.
 
 ## Build and run
 
-- `npm run build` writes a standalone `dist/barcode-check.html` and a Pages-ready allowlisted artifact in `dist/site/`.
-- Open the standalone HTML directly for offline use. Camera access may require HTTPS or localhost, depending on the browser.
-- `npm test` runs the existing unit and browser checks; Chrome is needed for the browser check.
-- After editing `data/design_eras.csv`, run `npm run data:embed`, then rebuild.
+- `npm ci` installs `esbuild` for the single-file bundle step.
+- `npm run build` (`prototype/tools/build.cjs`) writes a standalone `dist/barcode-check.html` and a Pages-ready allowlisted artifact in `dist/site/`.
+- Open `dist/barcode-check.html` directly for offline `file://` use, or serve `prototype/src/` over `localhost`/HTTPS to develop directly against separate ES modules and JSON/WASM files without rebuilding. Camera access may require HTTPS or localhost, depending on the browser.
+- `npm test` runs the unit checks; `npm run test:browser` runs both unit and headless Chrome checks (covering both `dist/barcode-check.html` and separate-imports `prototype/src/index.html`).
+- After editing `data/*.csv`, run `npm run data:embed`, then rebuild.
 
 The browser app reports "NO DATA ISSUES", "LOOK CLOSER", or "COULD NOT CHECK". "NO DATA ISSUES" means only that the checks performed found no known issue; absence of findings is not validation, and the prototype never claims a card is valid. California signature verification is separate from the opt-in live revocation/status check. Loading the hosted page makes requests to GitHub Pages; any host-side request logging is controlled by the hosting provider, not implemented by this prototype.
 
@@ -30,9 +31,9 @@ Pushes to `main` trigger the GitHub Pages build and deployment workflow.
 
 ## Source layout
 
-- `prototype/src/index.html` holds the UI markup and browser security policy.
-- `prototype/src/js/core.js` holds pure parsing and rule checks; `app.js` contains UI, camera, decoding, and signature-check orchestration.
-- Decoder, California SDK, keys, and reference data are kept as separate source assets and embedded only in the generated standalone HTML.
+- `prototype/src/index.html` & `styles.css` hold the semantic UI shell, CSP, and styles.
+- `prototype/src/js/` separates pure rules (`core/`), CA verification (`verify/`), decoders (`decode/`), camera/photo (`media/`), dual-mode asset loading (`env/`), and DOM rendering/reporting (`ui/`).
+- `prototype/src/vendor/` (`zx.js`, `ca-sdk.js`), `prototype/src/assets/decoder.wasm`, and `prototype/src/data/*.json` stay separate in dev mode and are embedded by `esbuild` / `build.cjs` into the single-file `dist/barcode-check.html`.
 - `site/public/index.html` is the reviewed landing page. The build script publishes only that page, the standalone demo, and its third-party notices.
 
 ## Licensing

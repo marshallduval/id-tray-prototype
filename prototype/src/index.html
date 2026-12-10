@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src https://credentials.dmv.ca.gov https://api.credentials.dmv.ca.gov; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://credentials.dmv.ca.gov https://api.credentials.dmv.ca.gov; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#005fb8">
 <meta name="mobile-web-app-capable" content="yes">
@@ -29,7 +29,7 @@
 <div id="out"></div>
 <input type="file" id="photo" accept="image/*" hidden>
 <div class="sample-bar">
-  <span class="note" style="margin-right:8px;font-weight:600">Quick demo:</span>
+  <span class="note sample-label">Quick demo:</span>
   <select id="quickSample" aria-label="Load made-up test card for instant demo">
     <option value="">Choose a test card for instant demo…</option>
     <option value="good">Sample 1: Consistent WA card (age 36, all checks pass)</option>
@@ -44,10 +44,10 @@
 <summary>About this tool and its limits</summary>
 <p class="note">Offline ID barcode checker for the data on the back of a US or Canadian driver's licence or ID. It checks structural rules, date plausibility, and--for California--the issuer's digital signature. It cannot validate an ID. A "no issues" result means the data read did not break the rules this tool knows -- nothing more.</p>
 <p class="note"><b>How to read the result:</b> <b>LOOK CLOSER</b> means a specific known rule was not met; <b>COULD NOT CHECK</b> means a needed reference, issuer or signature key was unavailable; <b>NO DATA ISSUES</b> means only that the checks performed found no known issue. None validates an ID. Point the camera at the PDF417 barcode, or read a photo. Date checks flag impossible combinations: a birth year after the issue date, an age over 123 (the verified human longevity record is 122), or an expiry before the issue date.</p>
-<p class="note"><b>Important limits:</b> a valid California signature covers only selected barcode data. California DMV says its signature does not protect the printed text or portrait. Compare the barcode fields with the card, compare the portrait with the presenter, and check the physical card's features separately. This tool does not check the card's physical security features, does not authenticate the bearer, and — unless you request the live revocation check — does not contact any server. <a href="https://www.dmv.ca.gov/portal/driver-licenses-identification-cards/digital-signature/" target="_blank" rel="noopener" style="color:var(--primary)">California DMV source</a> · <a href="https://pages.nist.gov/800-63-4/sp800-63a/ial-general/" target="_blank" rel="noopener" style="color:var(--primary)">NIST evidence-validation guidance (identity-proofing context)</a> AAMVA version coverage: this tool carries issuer data for 72 jurisdictions (US states, DC, territories, and Canadian provinces, plus two Mexican states). Evidence grades for each check range from B0 (rule specification only) to B4 (observed specimen); see CONCEPT_BARCODE_CHECK_CHECKS.md for the full table.</p>
+<p class="note"><b>Important limits:</b> a valid California signature covers only selected barcode data. California DMV says its signature does not protect the printed text or portrait. Compare the barcode fields with the card, compare the portrait with the presenter, and check the physical card's features separately. This tool does not check the card's physical security features, does not authenticate the bearer, and — unless you request the live revocation check — does not contact any server. <a href="https://www.dmv.ca.gov/portal/driver-licenses-identification-cards/digital-signature/" target="_blank" rel="noopener">California DMV source</a> · <a href="https://pages.nist.gov/800-63-4/sp800-63a/ial-general/" target="_blank" rel="noopener">NIST evidence-validation guidance (identity-proofing context)</a> AAMVA version coverage: this tool carries issuer data for 72 jurisdictions (US states, DC, territories, and Canadian provinces, plus two Mexican states). Evidence grades for each check range from B0 (rule specification only) to B4 (observed specimen); see <code>project/CONCEPT_BARCODE_CHECK_CHECKS.md</code> in the research repo for the full table.</p>
 <details class="front-guide front-guide-generic"><summary>What this tool can and cannot tell you</summary>
 <ul>
-<li><b>Can, within known rules:</b> flag impossible dates, country/date-order conflicts, missing mandatory AAMVA fields, subfile offsets that exceed the barcode, a California signature that does not verify, or a live status that does not verify, a birth date after the issue date, or an age over 123.</li>
+<li><b>Can, within known rules:</b> flag impossible dates, country/date-order conflicts, missing mandatory AAMVA fields, subfile offsets that exceed the barcode, a California signature that does not verify, a live status that does not verify, a birth date after the issue date, or an age over 123.</li>
 <li><b>Can, within its scope:</b> confirm the data is self-consistent, and for California cards verify the issuer's cryptographic signature over the barcode data (offline) and, on your request, the current revocation status (live).</li>
 <li><b>Cannot check:</b> unknown issuers or versions, unavailable signing keys, and gaps in issuer-specific design history. These are reported separately from a known rule failure.</li>
 <li><b>Cannot:</b> verify any physical security feature (substrate, holograms, microprint, tactile print), match the portrait to the presenter, authenticate the bearer, or prove a card is genuine. Those stay human checks; see the front-check guides.</li>
@@ -57,7 +57,7 @@
 </details>
 <details id="dev" hidden><summary>Developer options</summary>
   <div class="dev-box">
-    <h3 style="margin:4px 0 2px;font-size:1rem">Manual paste / test vectors</h3>
+    <h3 class="dev-heading">Manual paste / test vectors</h3>
     <p class="note">Paste decoded PDF417 text from an offline scanner app (for example Binary Eye on Android) or select a test card:</p>
     <textarea id="raw" placeholder="Paste decoded PDF417 text here"></textarea>
     <div>
@@ -75,13 +75,13 @@
   </div>
 
   <div class="dev-box">
-    <h3 style="margin:4px 0 2px;font-size:1rem">Scanner engine &amp; platform</h3>
+    <h3 class="dev-heading">Scanner engine &amp; platform</h3>
     <p class="note"><label><input type="checkbox" id="useNative" checked> Default to Android / Chrome native reader (BarcodeDetector)</label><br>
       <span class="note">Uses Android Chrome's hardware-accelerated BarcodeDetector for PDF417. Falls back to bundled WASM decoder automatically when unavailable.</span></p>
   </div>
 
   <div class="dev-box">
-    <h3 style="margin:4px 0 2px;font-size:1rem">Simulation &amp; inspection</h3>
+    <h3 class="dev-heading">Simulation &amp; inspection</h3>
     <p class="note"><label>Pretend today is <input type="date" id="devToday"></label>
       <button type="button" id="devRecheck">Re-check same barcode</button></p>
     <p class="note"><label><input type="checkbox" id="skipCA"> Skip the California signature check (library is not loaded)</label></p>
@@ -90,21 +90,8 @@
   </div>
 </details>
 
-
-<script id="zx-js" src="js/zx.js"></script>
-<script id="zx-wasm" type="application/octet-stream">{{ZX_WASM}}</script>
-
-
-<script id="ca-sdk" type="text/plain">{{CA_SDK}}</script>
-
-<script id="design-eras" type="application/json">{{DESIGN_ERAS}}</script>
-<script id="ddb-coverage" type="application/json">{{DDB_COVERAGE}}</script>
-<script id="ca-did" type="application/json">{{CA_DID}}</script>
-<script id="issuers" type="application/json">{{ISSUERS}}</script>
-<script id="aamva-versions" type="application/json">{{AAMVA_VERSIONS}}</script>
-<script id="issuer-signatures" type="application/json">{{ISSUER_SIGNATURES}}</script>
-
-<script src="js/core.js"></script>
-<script src="js/app.js"></script>
+<!-- BUNDLE_PAYLOADS -->
+<script id="zx-js" src="vendor/zx.js"></script>
+<script id="app-main" type="module" src="js/ui/main.js"></script>
 </body>
 </html>

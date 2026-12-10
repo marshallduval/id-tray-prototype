@@ -35,7 +35,7 @@ function loadDdbCoverage(root) {
 }
 
 // --- issuers ---
-// Exported as an object keyed by IIN for fast lookup in core.js: { "636014": ["California","CA","USA"], ... }
+// Exported as an object keyed by IIN for fast lookup in core: { "636014": ["California","CA","USA"], ... }
 // Excludes rows with no IIN (blank rows).
 function loadIssuers(root) {
   const csv = fs.readFileSync(path.join(root, "data", "issuers.csv"), "utf8");

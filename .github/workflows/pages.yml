@@ -8,9 +8,11 @@ on:
       - '.github/workflows/pages.yml'
       - 'build.cjs'
       - 'package.json'
+      - 'package-lock.json'
       - 'prototype/**'
       - 'site/public/**'
       - 'data/design_eras.csv'
+      - 'data/ddb_coverage.csv'
       - 'data/issuers.csv'
       - 'data/aamva_versions.csv'
       - 'data/issuer_signatures.csv'
@@ -25,6 +27,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Install build tooling
+        run: npm ci
       - name: Build prototype and allowlisted Pages artifact
         run: node build.cjs
       - name: Run prototype unit checks

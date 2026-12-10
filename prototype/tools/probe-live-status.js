@@ -2,7 +2,7 @@
 // Runs the SDK's UAT test vector with verifyStatus:true and logs every URL fetched.
 // Usage: node tools/probe-live-status.js
 const fs = require("fs"), path = require("path");
-const sdk = fs.readFileSync(path.join(__dirname, "..", "src", "ca-sdk.js.txt"), "utf8");
+const sdk = fs.readFileSync(path.join(__dirname, "..", "src", "vendor", "ca-sdk.js"), "utf8");
 globalThis.self = globalThis;
 new Function(sdk)();
 const verify = globalThis.cadmvVerify;
