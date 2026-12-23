@@ -10,6 +10,7 @@ const path = require("path");
 const zlib = require("zlib");
 const { execFileSync } = require("child_process");
 const { parseCsv } = require("../prototype/tools/embed-data.cjs");
+const { captureKey, captureEligible } = require("./public-data-rules.cjs");
 
 const SCHEMA_VERSION = 1;
 const PHASE1_ISSUERS = ["UT", "AK", "VA"];
@@ -89,7 +90,7 @@ const FIELDS = {
     ["schema_version", "integer", "build", false, ""],
     ["built_from", "string", "git", false, ""],
     ["needs_review", "array", "findings files", false, "Findings with status unconfirmed or nothing-found, with an issuer field."],
-    ["capture_only", "array", "build", false, "Capture-only assertions that pass section 16.1. Empty while no record has reproducible_on_request = yes."],
+    ["capture_only", "array", "build", false, "Capture-only assertions that pass section 16.1. Empty while no capture_public.csv row has reproducible_on_request = true."],
     ["capture_only_note", "string", "build", false, "Why the capture-only list holds what it holds."]
   ],
   "issuer/<abbr>.json": [
@@ -331,6 +332,9 @@ function build(opts = {}) {
   const log = opts.log || (() => {});
 
   const t = {}; CSVS.forEach(n => { t[n] = readCsv(dataDir, n); });
+  // Optional sidecar (project/CAPTURE_PUBLIC_MIGRATION_2026-12.md). No row, or an incomplete row, means not public.
+  const capSide = new Map((fs.existsSync(path.join(dataDir, "capture_public.csv")) ? readCsv(dataDir, "capture_public") : []).map(s => [s.capture_id, s]));
+  const capEligible = t.captures.filter(c => captureEligible(c, capSide.get(captureKey(c))));
   const sources = new Map(t.sources.map(s => [s.source_id, s]));
   for (const id of sources.keys()) if (!ID_RE.test(id)) throw fail(`sources.csv: source_id "${id}" has characters not allowed in a view address`);
   const featB = t.aamva_cds_security_features.map(r => ({ kind: "B", r })), featD = t.aamva_cds_pdf417_elements.map(r => ({ kind: "D", r }));
@@ -493,7 +497,8 @@ function build(opts = {}) {
     const row = { source_id: id, title: clean(s.title), publisher: clean(s.publisher), url: safeUrl(s.url), type: clean(s.type), date_seen: clean(s.date_seen), notes: redactLocal(s.notes) };
     put(`data/source/${id}.json`, {
       schema_version: SCHEMA_VERSION, built_from: builtFrom, source: row,
-      captures: t.captures.filter(c => c.source_id === id).map(c => ({ url: safeUrl(c.url), capture_date: clean(c.capture_date), sha256: clean(c.capture_sha256), reader_count: readers(c) })),
+      captures: t.captures.filter(c => c.source_id === id).map(c => ({ url: safeUrl(c.url), capture_date: clean(c.capture_date), sha256: clean(c.capture_sha256), reader_count: readers(c),
+        ...(capEligible.includes(c) ? { http_status: clean(capSide.get(captureKey(c)).http_status), reproducible_on_request: "yes", licence_note: clean(capSide.get(captureKey(c)).licence_note) } : {}) })),
       cited_by: {
         findings: findingsAll.filter(x => x.f.source_id === id).map(x => ({ row_id: x.f.row_id, issuer: x.issuer, status: x.f.status, claim: x.f.claim })),
         eras: t.design_eras.filter(e => clean(e.source_id) === id).map(e => ({ abbr: e.issuer_abbr, slug: eraSlug(e), design_name: clean(e.design_name) })),
@@ -528,7 +533,8 @@ function build(opts = {}) {
   put("data/review.json", {
     schema_version: SCHEMA_VERSION, built_from: builtFrom,
     needs_review: findingsAll.filter(x => x.f.status === "unconfirmed" || x.f.status === "nothing-found").map(x => ({ issuer: x.issuer, ...x.f })),
-    capture_only: [], capture_only_note: "None: no record has reproducible_on_request = yes, so no capture-only assertion is shown (section 16.1)."
+    capture_only: capEligible.map(c => ({ source_id: c.source_id, url: safeUrl(c.url), capture_date: clean(c.capture_date), sha256: clean(c.capture_sha256), http_status: clean(capSide.get(captureKey(c)).http_status), licence_note: clean(capSide.get(captureKey(c)).licence_note) })),
+    capture_only_note: capEligible.length ? "Capture rows with reproducible_on_request = true in capture_public.csv (section 16.1)." : "None: no record has reproducible_on_request = yes, so no capture-only assertion is shown (section 16.1)."
   }, FIELDS["review.json"]);
 
   const rowCounts = {}; CSVS.forEach(n => { rowCounts[n] = t[n].length; });
