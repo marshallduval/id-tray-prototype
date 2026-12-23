@@ -1,0 +1,44 @@
+element_id,code,meaning,page_pdf,source_id,basis,reader,second_reader,date_written
+DBC,1,Male,85,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DBC,2,Female,85,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DBC,9,Not specified,85,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DAY,BLK,Black,85,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DAY,BLU,Blue,85,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DAY,BRO,Brown,85,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DAY,GRY,Gray,85,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DAY,GRN,Green,85,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DAY,HAZ,Hazel,85,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DAY,MAR,Maroon,85,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DAY,PNK,Pink,85,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DAY,DIC,Dichromatic (two colours),85,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DAY,UNK,Unknown,85,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DAZ,BAL,Bald,87,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DAZ,BLK,Black,87,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DAZ,BLN,Blond,87,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DAZ,BRO,Brown,87,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DAZ,GRY,Gray,87,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DAZ,RED,Red or auburn,87,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DAZ,SDY,Sandy,87,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DAZ,WHI,White,87,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DAZ,UNK,Unknown,87,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DDE,T,Truncated,86,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DDE,N,Not truncated,86,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DDE,U,Unknown whether truncated,86,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DDF,T,Truncated,86,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DDF,N,Not truncated,86,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DDF,U,Unknown whether truncated,86,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DDG,T,Truncated,86,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DDG,N,Not truncated,86,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DDG,U,Unknown whether truncated,86,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DDA,F,Fully compliant: declares a REAL ID card,89,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DDA,N,Non-compliant: declares a card that is not REAL ID,89,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DDA,M,Materially compliant (2010-era value),89,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DCG,USA,"United States (dates read month, day, year)",86,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DCG,CAN,"Canada (dates read year, month, day)",86,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DDD,1,Yes,89,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DDK,1,Yes,90,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DDL,1,Yes,90,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DDM,1,Yes,90,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DDN,1,Yes,90,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DDO,1,Yes,91,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23
+DDP,1,Yes,91,S-AAMVA-CDS-2026,Code list in the standard (element table and D.12.5); meaning in our words. DDA M per ids/PDF417_RULES.md (2010 edition).,agent:kiro-web,,2026-12-23

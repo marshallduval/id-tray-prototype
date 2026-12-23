@@ -2,6 +2,9 @@
 // Usage: node tools/embed-data.cjs   (run from prototype/).
 // Reads from: <root>/data/*.csv  Writes to: src/data/*.json
 const fs = require("fs"), path = require("path");
+// Single place that defines how loader output is written. scripts/check-repo.cjs uses it to compare against the committed JSON.
+function serialize(value) { return JSON.stringify(value).replace(/</g, "\\u003c") + "\n"; }
+
 function parseCsv(text) {
   const rows = []; let row = [], cell = "", q = false;
   for (let i = 0; i < text.length; i++) {
@@ -71,34 +74,29 @@ function loadIssuerSignatures(root) {
   return parseCsv(csv).map(r => Object.fromEntries(SIG_KEEP.map(k => [k, r[k]])));
 }
 
-module.exports = { parseCsv, loadDesignEras, loadDdbCoverage, loadIssuers, loadAamvaVersions, loadIssuerSignatures };
+module.exports = { serialize, parseCsv, loadDesignEras, loadDdbCoverage, loadIssuers, loadAamvaVersions, loadIssuerSignatures };
 
 if (require.main === module) {
   const root = path.join(__dirname, "..", "..");
   const dataOut = path.join(__dirname, "..", "src", "data");
 
   const eras = loadDesignEras(root);
-  const erasJson = JSON.stringify(eras).replace(/</g, "\\u003c");
-  fs.writeFileSync(path.join(dataOut, "design_eras.json"), erasJson + "\n");
+  fs.writeFileSync(path.join(dataOut, "design_eras.json"), serialize(eras));
   console.log("wrote", eras.length, "design rows -> design_eras.json");
 
   const ddb = loadDdbCoverage(root);
-  const ddbJson = JSON.stringify(ddb).replace(/</g, "\\u003c");
-  fs.writeFileSync(path.join(dataOut, "ddb_coverage.json"), ddbJson + "\n");
+  fs.writeFileSync(path.join(dataOut, "ddb_coverage.json"), serialize(ddb));
   console.log("wrote", ddb.length, "public calibration examples -> ddb_coverage.json");
 
   const issuers = loadIssuers(root);
-  const issuersJson = JSON.stringify(issuers).replace(/</g, "\\u003c");
-  fs.writeFileSync(path.join(dataOut, "issuers.json"), issuersJson + "\n");
+  fs.writeFileSync(path.join(dataOut, "issuers.json"), serialize(issuers));
   console.log("wrote", Object.keys(issuers).length, "issuers -> issuers.json");
 
   const versions = loadAamvaVersions(root);
-  const versionsJson = JSON.stringify(versions).replace(/</g, "\\u003c");
-  fs.writeFileSync(path.join(dataOut, "aamva_versions.json"), versionsJson + "\n");
+  fs.writeFileSync(path.join(dataOut, "aamva_versions.json"), serialize(versions));
   console.log("wrote", Object.keys(versions).length, "aamva versions -> aamva_versions.json");
 
   const sigs = loadIssuerSignatures(root);
-  const sigsJson = JSON.stringify(sigs).replace(/</g, "\\u003c");
-  fs.writeFileSync(path.join(dataOut, "issuer_signatures.json"), sigsJson + "\n");
+  fs.writeFileSync(path.join(dataOut, "issuer_signatures.json"), serialize(sigs));
   console.log("wrote", sigs.length, "signature rows -> issuer_signatures.json");
 }

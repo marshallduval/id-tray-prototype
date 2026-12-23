@@ -9,6 +9,7 @@ This repository contains a public, limited PDF417 barcode-checking prototype ass
 - Open `dist/barcode-check.html` directly for offline `file://` use, or serve `prototype/src/` over `localhost`/HTTPS to develop directly against separate ES modules and JSON/WASM files without rebuilding. Camera access may require HTTPS or localhost, depending on the browser.
 - `npm test` runs the unit checks; `npm run test:browser` runs both unit and headless Chrome checks (covering both `dist/barcode-check.html` and separate-imports `prototype/src/index.html`).
 - After editing `data/*.csv`, run `npm run data:embed`, then rebuild.
+- `node build.cjs` also builds the ID design data app (`demo/src/`, `scripts/build-demo-data.cjs`) into `dist/site/app/`, with a single-file copy at `dist/site/app/demo.html`, and checks the whole artifact against an allowlist. The app reads the CSVs in `data/`. It shows sourced design data by issuer and era and a scan view that links into it; it is not a card verifier.
 
 The browser app reports "NO DATA ISSUES", "LOOK CLOSER", or "COULD NOT CHECK". "NO DATA ISSUES" means only that the checks performed found no known issue; absence of findings is not validation, and the prototype never claims a card is valid. California signature verification is separate from the opt-in live revocation/status check. Loading the hosted page makes requests to GitHub Pages; any host-side request logging is controlled by the hosting provider, not implemented by this prototype.
 

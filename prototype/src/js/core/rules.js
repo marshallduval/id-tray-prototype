@@ -3,7 +3,7 @@
 import { NAMES, iso, parseDate, yearsBetween, addYears, parseAAMVA } from "./aamva-parser.js";
 import { matchEra } from "./eras.js";
 
-export const RULES_DATE = "2026-12-07";
+export const RULES_DATE = "2026-12-18";
 
 // Mandatory elements in every edition read (2010-2026), AAMVA CDS Annex D, Table D.3.
 export const MANDATORY_ALL = ["DBA", "DCS", "DAC", "DAD", "DBD", "DBB", "DBC", "DAY", "DAU", "DAG", "DAI", "DAJ", "DAK", "DAQ", "DCF", "DCG", "DDE", "DDF", "DDG"];
@@ -182,7 +182,7 @@ export function check(raw, today, eras, tables = {}) {
   if (E.DDA !== undefined) {
     if (!/^[MFN]$/.test(E.DDA)) add("LOOK", NAMES.DDA, "'" + E.DDA + "' is not an allowed value.");
     else if (E.DDA === "M" && +H.version >= 9) add("LOOK", NAMES.DDA, "'M' was allowed only up to the 2010 edition; this barcode is version " + H.version + ".");
-    else add("INFO", NAMES.DDA, E.DDA === "F" ? "F: declares full REAL ID compliance." : E.DDA === "N" ? "N: declares not REAL ID compliant (still valid for age checks in WA)." : "M: materially compliant (2010 era).");
+    else add("INFO", NAMES.DDA, E.DDA === "F" ? "F: declares full REAL ID compliance; this field is not verified." : E.DDA === "N" ? "N: declares not REAL ID compliant; this field is not verified (still valid for age checks in WA)." : "M: materially compliant (2010 era).");
   }
 
   // 6 CFR 37.19(h),(i) applies to REAL ID machine-readable portions. DDA=F is
@@ -190,7 +190,7 @@ export function check(raw, today, eras, tables = {}) {
   if (E.DDA === "F") {
     const fedMissing = [];
     if (!("DDB" in E)) fedMissing.push("DDB card revision date (37.19(h))");
-    if (!("DCK" in E)) fedMissing.push("DCK inventory control number (37.19(i))");
+    if (!("DCK" in E) || !String(E.DCK).trim() || /^(NONE|UNAVL)$/i.test(String(E.DCK).trim())) fedMissing.push("DCK inventory control number (37.19(i), missing or unavailable)");
     if (fedMissing.length) {
       add("LOOK", "REAL ID barcode minimum", "DDA=F declares this payload fully compliant, but it is not independent proof of card status. Missing: " + fedMissing.join("; ") + ". 6 CFR 37.19 requires these elements in a REAL ID card's machine-readable portion.");
     } else {
