@@ -25,6 +25,8 @@ function has(res, level, what) {
 (async () => {
   const core = await import(pathToFileURL(path.join(__dirname, "src", "js", "core", "index.js")).href);
   const check = (raw, t, eras) => core.check(raw, t, eras, tables);
+  const page = fs.readFileSync(path.join(__dirname, "src", "index.html"), "utf8");
+  expect("page heading states the same rules date as RULES_DATE", page.includes("rules dated " + core.RULES_DATE), core.RULES_DATE);
 
   const g = check(core.SAMPLES.good, today);
   expect("good: parses 25 fields", g.parsed.order.length === 25);
