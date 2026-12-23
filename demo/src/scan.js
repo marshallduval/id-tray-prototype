@@ -24,7 +24,8 @@ const zxing = createZxingEngine({
 });
 
 export async function mount(main, { loadJson, live }) {
-  const idx = await loadJson("data/scan-index.json");
+  // Both files are loaded (and precached) before any decode, so a result makes no request.
+  const [idx, guide] = await Promise.all([loadJson("data/scan-index.json"), loadJson("data/guide.json")]);
   const samples = Object.keys(SAMPLES).map(key => ({ key, label: SAMPLE_LABELS[key] || key }));
   main.innerHTML = renderScanShell(samples);
   const $ = id => document.getElementById(id);
@@ -32,7 +33,7 @@ export async function mount(main, { loadJson, live }) {
   const say = (t, err) => { status.textContent = t; status.className = err ? "err" : "muted"; };
 
   function show(raw) {
-    result.innerHTML = renderScanResult(analyse(raw, idx));
+    result.innerHTML = renderScanResult(analyse(raw, idx, guide), idx, guide);
     const h = $("h-res"); if (h) h.focus();
     if (live) live.textContent = h ? h.textContent : "";
     const clear = $("scan-clear");

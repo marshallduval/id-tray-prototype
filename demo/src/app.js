@@ -1,5 +1,5 @@
 // Shell: hash router, JSON loader, rendering, focus management. All view markup comes from views.js.
-import { parseRoute, dataPath, renderList, renderListResults, filterIssuers, renderIssuer, renderEra, renderFeature, renderSource, renderReview, flagText, renderNotFound, renderLater, renderNotSaved, renderNoScan, legend, footer } from "./views.js";
+import { parseRoute, dataPath, renderList, renderListResults, filterIssuers, renderIssuer, renderEra, renderFeature, renderSource, renderReview, flagText, renderGuide, renderElement, renderThreat, renderNotFound, renderLater, renderNotSaved, renderNoScan, legend, footer } from "./views.js";
 
 const main = document.getElementById("main");
 const live = document.getElementById("live");
@@ -27,6 +27,9 @@ function titleOf(route, data) {
   if (route.name === "source") return data.source.source_id;
   if (route.name === "review") return "Needs review";
   if (route.name === "scan") return "Scan";
+  if (route.name === "guide") return "Guide";
+  if (route.name === "element") return (data.elements[route.id] || {}).plain_name || "Not found";
+  if (route.name === "threat") return route.id + " " + ((data.threats.find(t => t.id === route.id) || {}).name || "");
   if (route.name === "issuer") return data.issuer.name;
   if (route.name === "era") return `${data.era.design_name || "Era"}, ${data.issuer.name}`;
   return route.name === "later" ? "Not built yet" : "Not found";
@@ -44,6 +47,9 @@ async function show() {
     else if (route.name === "feature") { data = await loadJson(dataPath(route)[0]); html = renderFeature(data); }
     else if (route.name === "source") { data = await loadJson(dataPath(route)[0]); html = renderSource(data); }
     else if (route.name === "review") { data = await loadJson(dataPath(route)[0]); html = renderReview(data); }
+    else if (route.name === "guide") { data = await loadJson(dataPath(route)[0]); html = renderGuide(data); }
+    else if (route.name === "element") { data = await loadJson(dataPath(route)[0]); html = renderElement(data, route.id); }
+    else if (route.name === "threat") { data = await loadJson(dataPath(route)[0]); html = renderThreat(data, route.id); }
     else if (route.name === "scan") {
       // The single-file copy sets globalThis.__BUNDLE__ at build time (esbuild define), which removes the
       // import below from it: a page opened from a file cannot load the decoder.
