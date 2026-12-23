@@ -116,3 +116,21 @@ main .cite a { display:inline-flex; align-items:center; min-height:44px; }
 .view-menu .vm-label { min-width:4.5rem; font-weight:600; }
 .view-menu button { background:var(--field); color:var(--fg); border:1px solid var(--field-line); min-width:5rem; }
 .view-menu button[aria-pressed="true"] { background:var(--button-bg); border-color:var(--button-bg); color:#fff; }
+
+/* Evidence levels (project/EVIDENCE_LEVELS_UI_2026-12.md). Each level has a text label; colour only adds to it.
+   1 ev-raw: exact barcode text. 2 ev-read: our reading. 3 ev-src: official source says. 4 ev-help: our explanation. */
+:root { --ev-raw-bg:#eceef1; --ev-raw-bar:#6b7280; --ev-read-bg:#e8f0fb; --ev-read-bar:#1f5fae; --ev-src-bg:#e9f5ec; --ev-src-bar:#2e7d4f; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ev-raw-bg:#23272d; --ev-raw-bar:#9aa3ad; --ev-read-bg:#17283d; --ev-read-bar:#6aa6f0; --ev-src-bg:#16301f; --ev-src-bar:#5ec283; } }
+:root[data-theme="dark"] { --ev-raw-bg:#23272d; --ev-raw-bar:#9aa3ad; --ev-read-bg:#17283d; --ev-read-bar:#6aa6f0; --ev-src-bg:#16301f; --ev-src-bar:#5ec283; }
+.ev-pair { display:flex; flex-wrap:wrap; gap:.35rem .5rem; flex-basis:100%; margin:.2rem 0 0 1.25em; }
+.ev { display:inline-flex; flex-direction:column; border-left:4px solid var(--ev-raw-bar); background:var(--ev-raw-bg); padding:.2rem .5rem; border-radius:0 4px 4px 0; min-width:6rem; max-width:100%; }
+.ev-label { font-size:.72rem; letter-spacing:.02em; text-transform:uppercase; color:var(--muted); }
+.ev-val { overflow-wrap:anywhere; }
+.ev-raw .ev-val { font-family:ui-monospace, monospace; }
+.ev-read { border-left-color:var(--ev-read-bar); background:var(--ev-read-bg); }
+.ev-src { border-left-color:var(--ev-src-bar); background:var(--ev-src-bg); }
+.ev-help { background:none; border-left:0; padding:0; font-style:italic; color:var(--muted); }
+.ev-legend { display:flex; flex-wrap:wrap; gap:.35rem .5rem; margin:.5rem 0; font-size:.9rem; }
+.ev-legend .ev { flex-direction:row; gap:.4rem; align-items:baseline; }
+.key-fields dd { font-family:inherit; }
+.key-fields .ev-pair { margin:0; }
