@@ -63,7 +63,7 @@ summary::before { content:"+"; display:inline-block; width:1.25em; font-weight:7
 details[open] > summary::before { content:"\2212"; }
 details[open] > summary::before { content:"-"; }
 /* The view heading receives focus on each route change for screen readers; a ring there reads as a selection. */
-#view-heading:focus { outline:none; }
+#view-heading:focus, #h-res:focus { outline:none; }
 
 .scan-actions { display:flex; flex-wrap:wrap; gap:.5rem; margin:.75rem 0; }
 .scan-cam video { width:100%; max-height:60vh; background:#000; border-radius:6px; }
@@ -89,3 +89,17 @@ main .cite a { display:inline-flex; align-items:center; min-height:44px; }
 .freads { flex-basis:100%; color:var(--muted); font-size:.9rem; padding-left:1.25em; }
 .fields details > :not(summary), .feature-checks details > :not(summary) { margin-left:1.25em; }
 .feature-checks > li { border-top:1px solid var(--line); }
+
+/* Less text (section 20.1 item 2): explanations hidden; data, citations and checks stay. */
+.text-less .explain, .text-less #legend { display:none; }
+.nav-button { background:none; border:1px solid rgba(255,255,255,.6); border-radius:6px; color:#fff; font:inherit; font-weight:600; cursor:pointer; padding:0 .6rem; margin-right:.25rem; }
+.top nav { display:flex; align-items:center; gap:.25rem; }
+.result-summary { border:2px solid var(--accent); border-radius:8px; padding:.25rem .75rem .5rem; margin-top:.5rem; }
+.result-summary h2 { border-top:0; padding-top:.25rem; margin-top:.25rem; }
+.summary-issuer { font-size:1.15rem; font-weight:600; }
+.key-fields { display:grid; grid-template-columns:auto 1fr; gap:.15rem .75rem; margin:.5rem 0; }
+.key-fields > div { display:contents; }
+.key-fields dt { font-weight:600; margin:0; } .key-fields dd { margin:0; font-family:ui-monospace, monospace; overflow-wrap:anywhere; }
+.result-head { display:flex; justify-content:space-between; align-items:center; gap:.5rem; }
+.result-head p { margin:0; }
+.result-summary { scroll-margin-top:.25rem; }

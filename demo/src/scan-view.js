@@ -65,7 +65,7 @@ function declaredBlock(a, guide) {
   const dda = guide.elements.DDA;
   const what = info ? `<p><strong>The barcode declares: ${esc(info.text)}</strong> (<a href="#/element/DDA">DDA</a> = ${esc(d)}${a.narrowed.ddo === "1" ? `, <a href="#/element/DDO">DDO</a> = 1: enhanced credential` : ""}).</p>`
     : d ? `<p>DDA holds "${esc(d)}", which is not a listed value.</p>` : `<p>The barcode has no <a href="#/element/DDA">DDA</a> (REAL ID compliance) field, so it does not declare whether it is a REAL ID card.</p>`;
-  return `<section aria-labelledby="h-rid"><h2 id="h-rid">REAL ID declaration</h2>${what}<p class="muted">${esc(dda ? dda.what_it_is : "")} It is a claim in the data, not proof.</p></section>`;
+  return `<section aria-labelledby="h-rid"><h2 id="h-rid">REAL ID declaration</h2>${what}<p class="muted explain">${esc(dda ? dda.what_it_is : "")} It is a claim in the data, not proof.</p></section>`;
 }
 
 function marksFor(era, a) {
@@ -83,20 +83,20 @@ function checksBlock(era, a, idx, guide) {
     ? `<ul class="plain">${marks.map(x => `<li class="finding"><p><strong>${esc(x)}</strong></p><p class="muted">Sources for this era:</p><ul class="cites"><li>${cite(era.source, "era source")}</li>${(era.note_sources || []).map(s => `<li>${cite(s, "named in the era notes")}</li>`).join("")}</ul></li>`).join("")}</ul>`
     : `<p>No REAL ID marking is recorded for this era. A REAL ID card carries a DHS-approved marking, usually a star in the upper right (6 CFR 37.17(n)).</p>`;
   const dda = guide.elements.DDA;
-  const mismatch = `<p class="muted">If the card shows a different marking from the one the barcode declares, the barcode and the card disagree. Categories to consider:</p>${threatList(dda ? dda.mismatch_threats : [], guide)}`;
+  const mismatch = `<p class="muted explain">If the card shows a different marking from the one the barcode declares, the barcode and the card disagree. Categories to consider:</p>${threatList(dda ? dda.mismatch_threats : [], guide)}`;
   const front = era.front.length ? `<ul class="plain">${era.front.map(x => `<li>${esc(x)}</li>`).join("")}</ul><p>${cite(era.source)}</p><p class="muted">Described by the issuer source; no quote on file.</p>` : `<p class="muted">No front features recorded for this era.</p>`;
   const cited = (idx.security[abbr] || []);
   const citedIds = new Set(cited.map(c => c.requirement_id));
   const fg = id => guide.features.find(f => f.requirement_id === id);
   const featItem = (f, note, sources) => `<li><details><summary><span>${esc(f.feature)}</span> <span class="muted">${esc(note)}</span></summary>
 ${f.guide ? `<p>${esc(f.guide.what_it_is)}</p><p><strong>Check</strong> (${esc(f.guide.tool)}): ${esc(f.guide.how_to_check)}</p><p><strong>Signs of an attack:</strong> ${esc(f.guide.attack_signs)}</p>` : ""}
-${sources ? sources.map(s => `<p>${cite(s)}</p>`).join("") : ""}<p class="muted"><a href="#/feature/${esc(f.requirement_id)}">Feature ${esc(f.requirement_id)}</a>. Our explanation.</p></details></li>`;
+${sources ? sources.map(s => `<p>${cite(s)}</p>`).join("") : ""}<p class="muted"><a href="#/feature/${esc(f.requirement_id)}">Feature ${esc(f.requirement_id)}</a>.<span class="explain"> Our explanation.</span></p></details></li>`;
   const citedHtml = cited.map(c => { const f = fg(c.requirement_id); return f ? featItem(f, "cited for this issuer", c.sources) : ""; }).join("");
   const expectedHtml = guide.mandatory.filter(id => !citedIds.has(id)).map(id => featItem(fg(id), "expected by the standard", null)).join("");
   return `<section aria-labelledby="h-chk"><h2 id="h-chk" tabindex="-1">Check on the card</h2>
 <h3>REAL ID marking to expect</h3>${markHtml}${mismatch}
 <h3>Front of this design</h3>${front}
-<h3>Security features to check</h3><p class="muted">Cited: an issuer source names the feature for ${esc(a.issuer.name)}. Expected: mandatory in AAMVA CDS 2026, so a card built to it should have it even where no issuer source is on file; older designs follow older editions.</p>
+<h3>Security features to check</h3><p class="muted explain">Cited: an issuer source names the feature for ${esc(a.issuer.name)}. Expected: mandatory in AAMVA CDS 2026, so a card built to it should have it even where no issuer source is on file; older designs follow older editions.</p>
 <ul class="plain feature-checks">${citedHtml}${expectedHtml}</ul>
 <p><a href="#/issuer/${esc(abbr.toLowerCase())}/${esc(era.slug)}">Open the design era page</a></p></section>`;
 }
@@ -121,39 +121,51 @@ function fieldItem(e, guide) {
   const g = e.guide;
   const name = g ? g.plain_name : e.z ? "Issuer-defined field" : "Field not in the AAMVA tables";
   const body = g
-    ? `<p>${esc(g.what_it_is)}</p><p><strong>How to read it:</strong> ${esc(g.how_to_read)}</p>${g.card_face && g.card_face !== "None." ? `<p><strong>On the card:</strong> ${esc(g.card_face)}</p>` : ""}${g.real_id_role ? `<p><strong>REAL ID:</strong> ${esc(g.real_id_role)}</p>` : ""}${g.mismatch_threats.length ? `<p class="muted">If the card disagrees: ${threatLinks(g.mismatch_threats, guide)}.</p>` : ""}<p class="muted">In editions: ${esc(g.editions)}. <a href="#/element/${esc(e.id)}">More about ${esc(e.id)}</a>. Our explanation.</p>`
+    ? `<p>${esc(g.what_it_is)}</p><p><strong>How to read it:</strong> ${esc(g.how_to_read)}</p>${g.card_face && g.card_face !== "None." ? `<p><strong>On the card:</strong> ${esc(g.card_face)}</p>` : ""}${g.real_id_role ? `<p><strong>REAL ID:</strong> ${esc(g.real_id_role)}</p>` : ""}${g.mismatch_threats.length ? `<p class="muted">If the card disagrees: ${threatLinks(g.mismatch_threats, guide)}.</p>` : ""}<p class="muted">In editions: ${esc(g.editions)}. <a href="#/element/${esc(e.id)}">More about ${esc(e.id)}</a>.<span class="explain"> Our explanation.</span></p>`
     : e.z ? `<p>Fields starting with Z are defined by the issuer, not by AAMVA. Their meaning is not in the standard. Known quirks are on the issuer page under "Jurisdiction-specific fields".</p>`
     : `<p>This id is not in the AAMVA element tables we hold.</p>`;
   return `<li><details><summary><span class="fname">${esc(name)}</span> <code>${esc(e.id)}</code><span class="fval">${esc(e.value)}</span>${e.reads ? `<span class="freads">${esc(e.reads)}</span>` : ""}</summary>${body}</details></li>`;
 }
 
+const KEY_FIELDS = ["DCS", "DAC", "DBB", "DBD", "DBA", "DAQ"];
+
+// Result first (section 20.1 item 1): summary, then checks, then every field, then barcode details.
 export function renderScanResult(a, idx, guide) {
+  const again = `<p><button type="button" class="button" id="scan-again">Scan another</button></p>`;
   if (!a.ok) {
-    return `<section aria-labelledby="h-res"><h2 id="h-res" tabindex="-1">Could not read the barcode text</h2>${a.notes.map(n => `<p>${esc(n)}</p>`).join("")}<p class="muted">The text must start with an AAMVA header ("ANSI " and a 6-digit IIN).</p></section>`;
+    return `<section aria-labelledby="h-res"><h2 id="h-res" tabindex="-1">Could not read the barcode text</h2>${again}${a.notes.map(n => `<p>${esc(n)}</p>`).join("")}<p class="muted">The text must start with an AAMVA header ("ANSI " and a 6-digit IIN).</p></section>`;
   }
   const h = a.header, iss = a.issuer;
   const issuerLine = iss
-    ? `<p>IIN ${esc(h.iin)}: <a href="#/issuer/${esc(iss.abbr.toLowerCase())}">${esc(iss.name)} (${esc(iss.abbr)})</a></p>`
+    ? `<p class="summary-issuer"><a href="#/issuer/${esc(iss.abbr.toLowerCase())}">${esc(iss.name)} (${esc(iss.abbr)})</a></p>`
     : `<p>IIN ${esc(h.iin)}: not in issuers.csv. No issuer view is linked.</p>`;
-  const ver = `AAMVA version ${esc(h.version)}${a.version ? ` (${esc(a.version.edition_name)}, published ${esc(a.version.edition_published)})` : ", not listed in aamva_versions.csv"}; jurisdiction version ${esc(h.jurVersion)}.`;
+  const ver = `IIN ${esc(h.iin)}. AAMVA version ${esc(h.version)}${a.version ? ` (${esc(a.version.edition_name)}, published ${esc(a.version.edition_published)})` : ", not listed in aamva_versions.csv"}; jurisdiction version ${esc(h.jurVersion)}.`;
   const eb = iss ? eraBlock(a) : { html: "", era: null };
+  const d = a.narrowed.dda, info = d && DECLARED[d];
+  const declared = info ? `<p><strong>Declares: ${esc(info.text)}</strong> (<a href="#/element/DDA">DDA</a> = ${esc(d)}${a.narrowed.ddo === "1" ? `, <a href="#/element/DDO">DDO</a> = 1` : ""})</p>`
+    : `<p>No REAL ID declaration in the barcode (<a href="#/element/DDA">DDA</a> absent${d ? `; value "${esc(d)}"` : ""}).</p>`;
+  const marks = eb.era ? marksFor(eb.era, a) : [];
+  const look = marks.length ? `<p>Look for: <strong>${marks.map(esc).join("; ")}</strong></p>` : "";
+  const key = a.elements.filter(e => KEY_FIELDS.includes(e.id)).sort((x, y) => KEY_FIELDS.indexOf(x.id) - KEY_FIELDS.indexOf(y.id));
+  const keyHtml = key.length ? `<dl class="key-fields">${key.map(e => `<div><dt>${esc(e.guide ? e.guide.plain_name : e.id)}</dt><dd>${esc(e.reads && /^\d{4}-/.test(e.reads) ? e.reads.slice(0, 10) : e.value)}</dd></div>`).join("")}</dl>` : "";
   const checks = eb.era ? checksBlock(eb.era, a, idx, guide) : "";
   const z = a.zIds.length ? `<p>Issuer-defined fields: ${a.zIds.map(esc).join(", ")}.</p>` : "";
-  return `<section aria-labelledby="h-res"><h2 id="h-res" tabindex="-1">Barcode contains</h2>
-${issuerLine}<p>${a.kinds.map(k => esc(SUBFILE_KIND[k] || "Subfile " + k)).join(", ") || "No subfile designators read."}</p><p>${ver}</p>
-${eb.html}${z}
+  return `<section aria-labelledby="h-res" class="result-summary"><div class="result-head"><h2 id="h-res" tabindex="-1">Result</h2>${again}</div>
+${issuerLine}${eb.html}${declared}${look}${keyHtml}
 ${a.repaired ? `<p class="muted">Field separators were missing and were repaired. Check the values.</p>` : ""}
-<p class="muted">This shows what the barcode holds and what to compare on the card. It does not say a card is real.</p></section>
-${declaredBlock(a, guide)}
+<p class="muted">Decoded on this device; nothing is sent or stored.<span class="explain"> This shows what the barcode holds and what to compare on the card. It does not say a card is real.</span></p></section>
 ${checks}
-<section aria-labelledby="h-fields"><h2 id="h-fields">Decoded fields (${a.elements.length})</h2><p class="muted">Tap a field to see what it is, how to read it and what on the card it should agree with.</p>
-<ul class="plain fields">${a.elements.map(e => fieldItem(e, guide)).join("")}</ul>
+${declaredBlock(a, guide)}
+<section aria-labelledby="h-fields"><h2 id="h-fields">Decoded fields (${a.elements.length})</h2><p class="muted explain">Tap a field to see what it is, how to read it and what on the card it should agree with.</p>
+<ul class="plain fields">${a.elements.map(e => fieldItem(e, guide)).join("")}</ul></section>
+<section aria-labelledby="h-bar"><h2 id="h-bar">Barcode details</h2><p>${a.kinds.map(k => esc(SUBFILE_KIND[k] || "Subfile " + k)).join(", ") || "No subfile designators read."}</p><p>${ver}</p>${z}
 <p><button type="button" class="button" id="scan-clear">Clear result</button></p></section>`;
 }
 
 export function renderScanShell(samples) {
   return `<p><a href="#/">Back to all issuers</a></p><h1 id="view-heading" tabindex="-1">Scan</h1>
-<p><strong>Decoded on this device. Nothing is sent or stored.</strong> The result is cleared when you leave this view.</p>
+<div id="scan-controls">
+<p><strong>Decoded on this device. Nothing is sent or stored.</strong><span class="explain"> The result is cleared when you leave this view.</span></p>
 <div class="scan-actions">
 <button type="button" class="button" id="scan-camera">Scan with camera</button>
 <button type="button" class="button" id="scan-stop" hidden>Stop camera</button>
@@ -162,11 +174,12 @@ export function renderScanShell(samples) {
 </div>
 <label id="scan-zoom-label" hidden>Zoom <input id="scan-zoom" type="range"></label>
 <div id="scan-cam" class="scan-cam" hidden><video id="scan-video" playsinline muted></video></div>
-<p id="scan-status" role="status" class="muted"></p>
 <form id="scan-form" class="filters">
 <label for="scan-text">Or paste barcode text</label><textarea id="scan-text" rows="5" autocomplete="off" spellcheck="false"></textarea>
 <button type="submit" class="button">Read pasted text</button>
 <label for="scan-sample">Or try a made-up sample</label><select id="scan-sample"><option value="">Choose a sample</option>${samples.map((s, i) => `<option value="${esc(s.key)}">Sample ${i + 1}: ${esc(s.label)}</option>`).join("")}</select>
 </form>
+</div>
+<p id="scan-status" role="status" class="muted"></p>
 <div id="scan-result"></div>`;
 }

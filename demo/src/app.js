@@ -107,7 +107,20 @@ function wireFilters(index) {
   c.addEventListener("change", update);
 }
 
+// Less text / More text (section 20.1 items 2 and 3). One key on the device; never any card data.
+const TEXT_KEY = "iddata.text";
+function initTextToggle() {
+  const btn = document.getElementById("text-toggle");
+  let v = null;
+  try { v = localStorage.getItem(TEXT_KEY); } catch { /* storage blocked: use the default */ }
+  if (v !== "less" && v !== "more") v = window.matchMedia && window.matchMedia("(max-width: 599px)").matches ? "less" : "more";
+  const apply = () => { document.body.classList.toggle("text-less", v === "less"); btn.textContent = v === "less" ? "More text" : "Less text"; };
+  apply();
+  btn.addEventListener("click", () => { v = v === "less" ? "more" : "less"; apply(); try { localStorage.setItem(TEXT_KEY, v); } catch { /* not remembered */ } });
+}
+
 async function boot() {
+  initTextToggle();
   document.getElementById("legend").innerHTML = legend();
   let info = null;
   try { info = await loadJson("data/build-info.json"); } catch { /* shown as "not loaded" */ }

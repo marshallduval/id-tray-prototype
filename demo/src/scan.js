@@ -32,14 +32,18 @@ export async function mount(main, { loadJson, live }) {
   const result = $("scan-result"), status = $("scan-status"), text = $("scan-text");
   const say = (t, err) => { status.textContent = t; status.className = err ? "err" : "muted"; };
 
+  const controls = $("scan-controls"), heading = $("view-heading");
+  // Result first (section 20.1 item 1): fold the controls away and bring the result to the top of the screen.
   function show(raw) {
     result.innerHTML = renderScanResult(analyse(raw, idx, guide), idx, guide);
-    const h = $("h-res"); if (h) h.focus();
+    controls.hidden = true;
+    const h = $("h-res");
+    if (h) { (h.closest("section") || h).scrollIntoView({ block: "start" }); h.focus({ preventScroll: true }); }
     if (live) live.textContent = h ? h.textContent : "";
-    const clear = $("scan-clear");
-    if (clear) clear.addEventListener("click", wipe);
+    for (const id of ["scan-clear", "scan-again"]) { const b = $(id); if (b) b.addEventListener("click", again); }
   }
-  function wipe() { result.innerHTML = ""; text.value = ""; $("scan-sample").value = ""; say(""); }
+  function wipe() { result.innerHTML = ""; text.value = ""; $("scan-sample").value = ""; say(""); controls.hidden = false; }
+  function again() { wipe(); window.scrollTo(0, 0); $("scan-camera").focus({ preventScroll: true }); if (heading) heading.scrollIntoView({ block: "start" }); }
 
   const camera = createCameraController({
     videoEl: $("scan-video"), camEl: $("scan-cam"), scanBtn: $("scan-camera"), stopBtn: $("scan-stop"), torchBtn: $("scan-torch"),
