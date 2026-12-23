@@ -119,9 +119,9 @@ main .cite a { display:inline-flex; align-items:center; min-height:44px; }
 
 /* Evidence levels (project/EVIDENCE_LEVELS_UI_2026-12.md). Each level has a text label; colour only adds to it.
    1 ev-raw: exact barcode text. 2 ev-read: our reading. 3 ev-src: official source says. 4 ev-help: our explanation. */
-:root { --ev-raw-bg:#eceef1; --ev-raw-bar:#6b7280; --ev-read-bg:#e8f0fb; --ev-read-bar:#1f5fae; --ev-src-bg:#e9f5ec; --ev-src-bar:#2e7d4f; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ev-raw-bg:#23272d; --ev-raw-bar:#9aa3ad; --ev-read-bg:#17283d; --ev-read-bar:#6aa6f0; --ev-src-bg:#16301f; --ev-src-bar:#5ec283; } }
-:root[data-theme="dark"] { --ev-raw-bg:#23272d; --ev-raw-bar:#9aa3ad; --ev-read-bg:#17283d; --ev-read-bar:#6aa6f0; --ev-src-bg:#16301f; --ev-src-bar:#5ec283; }
+:root { --ev-raw-bg:#eceef1; --ev-raw-bar:#6b7280; --ev-read-bg:#e8f0fb; --ev-read-bar:#1f5fae; --ev-src-bg:#e9f5ec; --ev-src-bar:#2e7d4f; --flag-bar:#b3261e; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ev-raw-bg:#23272d; --ev-raw-bar:#9aa3ad; --ev-read-bg:#17283d; --ev-read-bar:#6aa6f0; --ev-src-bg:#16301f; --ev-src-bar:#5ec283; --flag-bar:#f2b8b5; } }
+:root[data-theme="dark"] { --ev-raw-bg:#23272d; --ev-raw-bar:#9aa3ad; --ev-read-bg:#17283d; --ev-read-bar:#6aa6f0; --ev-src-bg:#16301f; --ev-src-bar:#5ec283; --flag-bar:#f2b8b5; }
 .ev-pair { display:flex; flex-wrap:wrap; gap:.35rem .5rem; flex-basis:100%; margin:.2rem 0 0 1.25em; }
 .ev { display:inline-flex; flex-direction:column; border-left:4px solid var(--ev-raw-bar); background:var(--ev-raw-bg); padding:.2rem .5rem; border-radius:0 4px 4px 0; min-width:6rem; max-width:100%; }
 .ev-label { font-size:.72rem; letter-spacing:.02em; text-transform:uppercase; color:var(--muted); }
@@ -134,3 +134,15 @@ main .cite a { display:inline-flex; align-items:center; min-height:44px; }
 .ev-legend .ev { flex-direction:row; gap:.4rem; align-items:baseline; }
 .key-fields dd { font-family:inherit; }
 .key-fields .ev-pair { margin:0; }
+
+/* Scan first (project/SCAN_FIRST_UI_2026-12.md): capture stays on screen, failed checks and card inspection steps lead the result. */
+.scan-title { font-size:1.15rem; margin:.4rem 0 .5rem; }
+.scan-actions { display:flex; flex-wrap:wrap; gap:.4rem; }
+.scan-more { margin:.5rem 0; } .scan-more > summary { cursor:pointer; padding:.35rem 0; }
+.scan-privacy { margin:.25rem 0; font-size:.9rem; }
+.flags, .inspect { border-left:4px solid var(--ev-raw-bar); padding:.35rem .75rem; margin:.6rem 0; background:var(--soft); border-radius:0 6px 6px 0; }
+.flags { border-left-color:var(--flag-bar); }
+.flags h2, .inspect h2 { font-size:1rem; margin:.1rem 0 .25rem; }
+.flags ul, .inspect ul { margin:0; padding-left:1rem; }
+.result-actions { display:flex; flex-wrap:wrap; gap:.4rem; margin:.6rem 0 .2rem; }
+.export-note { margin:.2rem 0 .6rem; font-size:.85rem; }

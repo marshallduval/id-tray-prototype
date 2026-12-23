@@ -19,7 +19,7 @@ const CSVS = ["issuers", "issuing_bodies", "design_eras", "sources", "search_f_f
   "aamva_cds_security_features", "aamva_cds_pdf417_elements", "annex_coverage_matrix", "design_era_annex_map", "design_era_annex_ambiguities", "captures",
   "aamva_versions", "parser_quirks", "pdf417_element_guide", "pdf417_value_codes", "threat_categories", "security_feature_guide"];
 // Prototype files copied into demo/dist/scan/ for #/scan (section 18.7 item 1). Paths are relative to prototype/src/.
-const SCAN_FILES = ["js/core/aamva-parser.js", "js/core/eras.js", "js/core/samples.js", "js/decode/engine-native.js", "js/decode/engine-zxing.js",
+const SCAN_FILES = ["js/core/aamva-parser.js", "js/core/eras.js", "js/core/samples.js", "js/core/rules.js", "js/core/evidence.js", "js/core/observation.js", "js/decode/engine-native.js", "js/decode/engine-zxing.js",
   "js/decode/image-rotate.js", "js/media/camera.js", "js/media/photo.js", "vendor/zx.js", "assets/decoder.wasm"];
 const ANNOTATIONS = "project/provenance-review/annotations.jsonld";
 const ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/;
@@ -611,7 +611,7 @@ function buildBundle({ folder, bundlePath, root = path.join(__dirname, "..") }) 
 // Public CSV copies for the mirror (section 18.9 item 4, 16.4): drop capture_location and remove any notes sentence
 // that names a local path. Other columns are copied as is. Fails if a local path is left outside a URL.
 const PUBLIC_CSVS = ["issuing_bodies", "sources", "search_f_findings", "issuer_barcode_security_findings", "aamva_cds_security_features",
-  "aamva_cds_pdf417_elements", "annex_coverage_matrix", "design_era_annex_map", "design_era_annex_ambiguities", "captures", "parser_quirks",
+  "aamva_cds_pdf417_elements", "annex_coverage_matrix", "design_era_annex_map", "design_era_annex_ambiguities", "captures", "capture_public", "parser_quirks",
   "pdf417_element_guide", "pdf417_value_codes", "threat_categories", "security_feature_guide"];
 const DROP_COLUMNS = ["capture_location"];
 function publicQuote(r, name) {

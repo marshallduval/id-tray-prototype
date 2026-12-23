@@ -35,7 +35,8 @@ const orNot = (v, text) => (v == null || v === "" ? `<span class="muted">${esc(t
 
 export function parseRoute(hash) {
   const h = String(hash || "").replace(/^#/, "");
-  if (h === "" || h === "/") return { name: "list" };
+  if (h === "" || h === "/") return { name: "scan" };
+  if (h === "/issuers" || h === "issuers") return { name: "list" };
   const parts = h.replace(/^\/+/, "").replace(/\/+$/, "").split("/");
   const ok = (s, re) => typeof s === "string" && re.test(s);
   if (parts[0] === "issuer" && ok(parts[1], /^[a-z0-9-]{1,12}$/)) {
@@ -182,7 +183,7 @@ export function renderIssuer(d) {
       + (cv.covered.length ? `<ul class="plain">${cv.covered.map(c => `<li>${featureLink(c.requirement_id)} ${esc(c.feature || "")} <span class="muted">(${esc(c.level || "level not recorded")})</span><br><span class="muted">Sources:</span> ${c.source_ids.map(sourceLink).join(", ")}</li>`).join("")}</ul>` : "");
   const sig = (d.signatures.length ? `<p>${d.signatures.length} signature row(s) on file.</p>` : `<p class="muted">No barcode signature rows on file.</p>`)
     + (d.quirks.length ? `<h3>Barcode parser quirks (${d.quirks.length})</h3><ul class="plain">${d.quirks.map(q => `<li class="finding"><p><strong>${esc(q.quirk_type || "quirk")}</strong>${q.card_type ? `, ${esc(q.card_type)}` : ""}${q.year_or_era ? `, ${esc(q.year_or_era)}` : ""}</p><p>${esc(q.description || "")}</p><p class="muted">AAMVA version seen: ${esc(q.aamva_version_seen || "not recorded")}. Grade: ${esc(q.grade || "not recorded")}. Seen ${esc(q.date_seen || "date not recorded")}.</p><p>${q.evidence_url ? link(q.evidence_url, `Evidence (${q.evidence_kind || "link"})`) : '<span class="muted">no evidence link</span>'}</p></li>`).join("")}</ul>` : `<p class="muted">No barcode parser quirks on file.</p>`);
-  return `<p><a href="#/">Back to all issuers</a></p><h1 id="view-heading" tabindex="-1">${esc(d.issuer.name)} (${esc(d.issuer.abbr)})</h1>
+  return `<p><a href="#/issuers">Back to all issuers</a></p><h1 id="view-heading" tabindex="-1">${esc(d.issuer.name)} (${esc(d.issuer.abbr)})</h1>
 <p>${esc(d.issuer.country)}, IIN ${esc(d.issuer.iin)}</p><p class="row-counts">${countsLine(d.counts)}</p>
 <section aria-labelledby="h-eras"><h2 id="h-eras">Design eras, oldest first (${d.eras.length})</h2>${eras}</section>
 <section aria-labelledby="h-sec"><h2 id="h-sec">Security features (${d.security.length})</h2><p class="muted explain">Grouped by AAMVA CDS 2026 Annex B row. Each line is a citation. A feature not listed has no citation on file; that does not mean the card lacks it.</p>${renderSecurity(d.security, d.issuer.abbr, byId)}
@@ -221,10 +222,10 @@ export function renderEra(d) {
 }
 
 export function renderNotFound() {
-  return `<h1 id="view-heading" tabindex="-1">Not found</h1><p>There is no view at this address.</p><p><a class="button" href="#/">Open the issuer list</a></p>`;
+  return `<h1 id="view-heading" tabindex="-1">Not found</h1><p>There is no view at this address.</p><p><a class="button" href="#/issuers">Open the issuer list</a></p>`;
 }
 export function renderLater(r) {
-  return `<h1 id="view-heading" tabindex="-1">Not built yet</h1><p>The ${esc(r.kind)} view arrives in phase ${esc(r.phase)} of the build plan.</p><p><a class="button" href="#/">Open the issuer list</a></p>`;
+  return `<h1 id="view-heading" tabindex="-1">Not built yet</h1><p>The ${esc(r.kind)} view arrives in phase ${esc(r.phase)} of the build plan.</p><p><a class="button" href="#/issuers">Open the issuer list</a></p>`;
 }
 export function renderNotSaved(path) {
   return `<h1 id="view-heading" tabindex="-1">Not saved for offline use</h1><p>This view has not been opened on this device yet, and there is no network.</p><p><button type="button" id="retry" class="button">Try again</button></p><p class="muted">${esc(path)}</p>`;
@@ -245,7 +246,7 @@ export function renderFeature(d) {
 <section aria-labelledby="h-nc"><h2 id="h-nc">No evidence row on file (${d.not_covered.length})</h2><p class="muted">Not proof the feature is absent.</p><p>${codes(d.not_covered)}</p></section>
 <section aria-labelledby="h-nm"><h2 id="h-nm">Not in the coverage matrix (${d.not_in_matrix.length})</h2><p>${codes(d.not_in_matrix)}</p></section>`
     : `<section aria-labelledby="h-cv"><h2 id="h-cv">Issuer evidence</h2><p class="muted">The coverage matrix covers Annex B only.</p></section>`;
-  return `<p><a href="#/">Back to all issuers</a></p><h1 id="view-heading" tabindex="-1">${esc(f.requirement_id)}</h1>
+  return `<p><a href="#/issuers">Back to all issuers</a></p><h1 id="view-heading" tabindex="-1">${esc(f.requirement_id)}</h1>
 <p class="claim">${esc(name || "name not recorded")}</p>
 <p>AAMVA CDS 2026, Annex ${esc(d.kind)}, page ${orNot(f.page_pdf, "not recorded")}. Source: ${sourceLink(f.source_id)}.</p>
 <p class="muted explain">The standard is a licensed document. Its text is not copied here; see page ${esc(f.page_pdf || "?")}.</p>
@@ -268,7 +269,7 @@ export function renderSource(d) {
   const caps = d.captures.length ? `<ul class="plain">${d.captures.map(x => `<li class="finding"><p>Captured ${orNot(x.capture_date, "date not recorded")}. Readers: ${esc(x.reader_count)}.</p><p class="hash">SHA-256 ${orNot(x.sha256, "not recorded")}</p><p>${x.url ? link(x.url, "Captured URL") : '<span class="muted">no URL on file</span>'}</p></li>`).join("")}</ul>` : `<p class="muted">No capture on file.</p>`;
   const list = (items, fn) => items.length ? `<ul class="plain">${items.map(fn).join("")}</ul>` : `<p class="muted">None.</p>`;
   const total = c.findings.length + c.eras.length + c.coverage.length + c.era_matches.length + c.bodies.length;
-  return `<p><a href="#/">Back to all issuers</a></p><h1 id="view-heading" tabindex="-1">${esc(s.source_id)}</h1>${lead}
+  return `<p><a href="#/issuers">Back to all issuers</a></p><h1 id="view-heading" tabindex="-1">${esc(s.source_id)}</h1>${lead}
 <p class="claim">${esc(s.title || "title not recorded")}</p>
 <dl><dt>Publisher</dt><dd>${orNot(s.publisher, "unknown")}</dd><dt>Type</dt><dd>${orNot(s.type, "unknown")}</dd><dt>Date seen</dt><dd>${orNot(s.date_seen, "not recorded")}</dd>
 <dt>Original</dt><dd>${s.url ? link(s.url, "Open the original") : '<span class="muted">no URL on file</span>'}</dd>${s.notes ? `<dt>Note</dt><dd>${esc(s.notes)}</dd>` : ""}</dl>
@@ -293,7 +294,7 @@ export function renderReview(d) {
   const by = s => d.needs_review.filter(f => f.status === s);
   const opts = d.needs_review.map(f => `<option value="${esc(f.row_id)}">${esc(f.row_id)}</option>`).join("");
   const item = f => `<div class="review-item"><p class="muted">Issuer: ${issuerRefs(f.issuer)}</p>${renderFinding(f)}</div>`;
-  return `<p><a href="#/">Back to all issuers</a></p><h1 id="view-heading" tabindex="-1">Needs review</h1>
+  return `<p><a href="#/issuers">Back to all issuers</a></p><h1 id="view-heading" tabindex="-1">Needs review</h1>
 <p class="row-counts">${countsLine({ unconfirmed: by("unconfirmed").length, "nothing-found": by("nothing-found").length, "official-text": 0, lead: 0 })}</p>
 <section aria-labelledby="h-flag"><h2 id="h-flag">Flag for review</h2>
 <p class="muted">Builds a line to paste into a GitHub issue or a Kiro session. Nothing is sent or stored.</p>
@@ -308,7 +309,7 @@ export function renderReview(d) {
 
 export const HOSTED_SCAN_URL = "https://marshallduval.github.io/id-tray-prototype/app/#/scan";
 export function renderNoScan() {
-  return `<h1 id="view-heading" tabindex="-1">Scan</h1><p>This single-file copy has no scanner, because a page opened from a file cannot load the barcode decoder.</p><p>${link(HOSTED_SCAN_URL, "Open the scan view in the hosted app")}</p><p><a class="button" href="#/">Open the issuer list</a></p>`;
+  return `<h1 id="view-heading" tabindex="-1">Scan</h1><p>This single-file copy has no scanner, because a page opened from a file cannot load the barcode decoder.</p><p>${link(HOSTED_SCAN_URL, "Open the scan view in the hosted app")}</p><p><a class="button" href="#/issuers">Open the issuer list</a></p>`;
 }
 
 // ---- Guide layer (section 19): fields, threats, features in plain words ----
@@ -326,7 +327,7 @@ export function renderGuide(g) {
   const groups = ["counterfeiting", "falsification", "misuse"];
   const threats = groups.map(gr => `<h3>${esc(gr[0].toUpperCase() + gr.slice(1))}</h3><ul class="plain">${g.threats.filter(t => t.group === gr && t.parent).map(t => `<li>${threatLink(t)}<br><span class="muted">${esc(t.plain_meaning)}</span></li>`).join("")}</ul>`).join("");
   const els = Object.values(g.elements).filter(e => !/^Placeholder/.test(e.plain_name));
-  return `<p><a href="#/">Back to all issuers</a></p><h1 id="view-heading" tabindex="-1">Guide</h1>
+  return `<p><a href="#/issuers">Back to all issuers</a></p><h1 id="view-heading" tabindex="-1">Guide</h1>
 <p class="explain">How to read an AAMVA card and its barcode, and how to name what is wrong when something is.</p>
 <section aria-labelledby="h-gt"><h2 id="h-gt">Kinds of counterfeit and forgery</h2><p class="muted explain">From the standard's threat categories. Use them to categorise a card that is not right.</p>${threats}</section>
 <section aria-labelledby="h-gm"><h2 id="h-gm">Security features every card should have</h2><p class="muted">Mandatory in AAMVA CDS 2026.</p><ul class="plain">${g.mandatory.map(id => renderGuideFeature(g.features.find(f => f.requirement_id === id))).join("")}</ul></section>
