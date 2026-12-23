@@ -133,7 +133,7 @@ const KEY_FIELDS = ["DCS", "DAC", "DBB", "DBD", "DBA", "DAQ"];
 export function renderScanResult(a, idx, guide) {
   const again = `<p><button type="button" class="button" id="scan-again">Scan another</button></p>`;
   if (!a.ok) {
-    return `<section aria-labelledby="h-res"><h2 id="h-res" tabindex="-1">Could not read the barcode text</h2>${again}${a.notes.map(n => `<p>${esc(n)}</p>`).join("")}<p class="muted">The text must start with an AAMVA header ("ANSI " and a 6-digit IIN).</p></section>`;
+    return `<section aria-labelledby="h-res"><h2 id="h-res" tabindex="-1">Could not read the barcode text</h2>${again}${a.notes.map(n => `<p>${esc(n)}</p>`).join("")}<p class="muted">The text must start with an AAMVA header ("ANSI " and a 6-digit IIN).</p><p class="muted">A barcode was read, but it is not an AAMVA driver licence or state ID barcode. Work, school and some other photo IDs have none. Try the barcode on the back of a driver licence or state ID card.</p></section>`;
   }
   const h = a.header, iss = a.issuer;
   const issuerLine = iss
@@ -170,7 +170,8 @@ export function renderScanShell(samples) {
 <button type="button" class="button" id="scan-camera">Scan with camera</button>
 <button type="button" class="button" id="scan-stop" hidden>Stop camera</button>
 <button type="button" class="button" id="scan-torch" aria-pressed="false" hidden>Turn torch on</button>
-<label class="button">Read a photo<input id="scan-photo" class="sr" type="file" accept="image/*"></label>
+<label class="button">Take a photo<input id="scan-photo-cam" class="sr" type="file" accept="image/*" capture="environment"></label>
+<label class="button">Choose a photo<input id="scan-photo" class="sr" type="file" accept="image/*"></label>
 </div>
 <label id="scan-zoom-label" hidden>Zoom <input id="scan-zoom" type="range"></label>
 <div id="scan-cam" class="scan-cam" hidden><video id="scan-video" playsinline muted></video></div>

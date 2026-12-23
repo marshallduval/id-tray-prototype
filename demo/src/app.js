@@ -180,6 +180,18 @@ async function reloadToNewBuild() {
   try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch { done(); }
 }
 
+// Install is always offered. With a browser prompt it installs; otherwise it says where the browser keeps the option.
+// Hidden only when the app already runs installed.
+let installPrompt = null;
+const installBtn = document.getElementById("install"), installHelp = document.getElementById("install-help");
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installPrompt = e; });
+window.addEventListener("appinstalled", () => { installPrompt = null; installBtn.hidden = true; installHelp.hidden = true; });
+if (matchMedia("(display-mode: standalone)").matches || navigator.standalone) installBtn.hidden = true;
+installBtn.addEventListener("click", async () => {
+  if (installPrompt) { const p = installPrompt; installPrompt = null; p.prompt(); try { await p.userChoice; } catch { /* dismissed */ } return; }
+  installHelp.textContent = "To install, use your browser menu: Install app or Add to Home Screen. Some browsers only offer it after you have used the page for a moment.";
+  installHelp.hidden = !installHelp.hidden;
+});
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
   navigator.serviceWorker.register("sw.js").catch(() => { /* the app works without it */ });
 }
