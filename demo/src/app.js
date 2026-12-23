@@ -107,20 +107,45 @@ function wireFilters(index) {
   c.addEventListener("change", update);
 }
 
-// Less text / More text (section 20.1 items 2 and 3). One key on the device; never any card data.
-const TEXT_KEY = "iddata.text";
-function initTextToggle() {
-  const btn = document.getElementById("text-toggle");
-  let v = null;
-  try { v = localStorage.getItem(TEXT_KEY); } catch { /* storage blocked: use the default */ }
-  if (v !== "less" && v !== "more") v = window.matchMedia && window.matchMedia("(max-width: 599px)").matches ? "less" : "more";
-  const apply = () => { document.body.classList.toggle("text-less", v === "less"); btn.textContent = v === "less" ? "More text" : "Less text"; };
+// View menu (section 21): text (less or more) and colours (light or dark), each remembered on the device under one key.
+// Never any card data. Defaults: text by screen width; colours from the host scheme, else dark on phones, light on desktops.
+const TEXT_KEY = "iddata.text", THEME_KEY = "iddata.theme";
+const narrow = () => Boolean(window.matchMedia && window.matchMedia("(max-width: 599px)").matches);
+const mq = q => (window.matchMedia ? window.matchMedia(q) : { matches: false, addEventListener() {} });
+const read = k => { try { return localStorage.getItem(k); } catch { return null; } };
+const save = (k, v) => { try { localStorage.setItem(k, v); } catch { /* not remembered */ } };
+export function hostScheme() { return mq("(prefers-color-scheme: dark)").matches ? "dark" : mq("(prefers-color-scheme: light)").matches ? "light" : null; }
+function initViewMenu() {
+  const btn = document.getElementById("view-toggle"), menu = document.getElementById("view-menu"), root = document.documentElement;
+  let text = read(TEXT_KEY); if (text !== "less" && text !== "more") text = narrow() ? "less" : "more";
+  let theme = read(THEME_KEY); if (theme !== "light" && theme !== "dark") theme = null;
+  const apply = () => {
+    document.body.classList.toggle("text-less", text === "less");
+    const host = hostScheme();
+    // CSS follows the host scheme by itself; data-theme carries a saved choice, or the fallback when the host reports none.
+    if (theme) root.dataset.theme = theme; else if (!host) root.dataset.theme = narrow() ? "dark" : "light"; else delete root.dataset.theme;
+    const shown = theme || host || root.dataset.theme;
+    menu.querySelectorAll("[data-text]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.text === text)));
+    menu.querySelectorAll("[data-theme]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.theme === shown)));
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--accent").trim() || "#1d3557");
+  };
+  const close = () => { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); };
+  btn.addEventListener("click", e => { e.stopPropagation(); const open = menu.hidden; menu.hidden = !open; btn.setAttribute("aria-expanded", String(open)); if (open) (menu.querySelector('[aria-pressed="true"]') || menu.querySelector("button")).focus(); });
+  menu.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.text) { text = b.dataset.text; save(TEXT_KEY, text); }
+    if (b.dataset.theme) { theme = b.dataset.theme; save(THEME_KEY, theme); }
+    apply(); close(); btn.focus();
+  });
+  document.addEventListener("click", e => { if (!menu.hidden && !menu.contains(e.target) && e.target !== btn) close(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !menu.hidden) { close(); btn.focus(); } });
+  mq("(prefers-color-scheme: dark)").addEventListener("change", () => { if (!theme) apply(); });
   apply();
-  btn.addEventListener("click", () => { v = v === "less" ? "more" : "less"; apply(); try { localStorage.setItem(TEXT_KEY, v); } catch { /* not remembered */ } });
 }
 
 async function boot() {
-  initTextToggle();
+  initViewMenu();
   document.getElementById("legend").innerHTML = legend();
   let info = null;
   try { info = await loadJson("data/build-info.json"); } catch { /* shown as "not loaded" */ }

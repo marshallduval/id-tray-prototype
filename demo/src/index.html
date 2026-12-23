@@ -13,7 +13,11 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="top"><a class="brand" href="#/">ID design data</a><nav aria-label="Main"><button type="button" id="text-toggle" class="nav nav-button">Less text</button><a class="nav" href="#/guide">Guide</a><a class="nav" href="#/scan">Scan</a></nav></header>
+<header class="top"><a class="brand" href="#/">ID design data</a><nav aria-label="Main"><button type="button" id="view-toggle" class="nav nav-button" aria-expanded="false" aria-controls="view-menu">View</button><a class="nav" href="#/guide">Guide</a><a class="nav" href="#/scan">Scan</a></nav>
+<div id="view-menu" class="view-menu" hidden>
+<div role="group" aria-labelledby="vm-text"><span id="vm-text" class="vm-label">Text</span><button type="button" data-text="less" aria-pressed="false">Less</button><button type="button" data-text="more" aria-pressed="false">More</button></div>
+<div role="group" aria-labelledby="vm-theme"><span id="vm-theme" class="vm-label">Colours</span><button type="button" data-theme="light" aria-pressed="false">Light</button><button type="button" data-theme="dark" aria-pressed="false">Dark</button></div>
+</div></header>
 <aside id="update" class="update" hidden aria-label="Data update" role="status"><span>Data updated.</span> <button type="button" id="reload" class="button">Reload</button></aside>
 <aside id="legend" aria-label="Status legend"></aside>
 <main id="main"><p>Loading.</p></main>
