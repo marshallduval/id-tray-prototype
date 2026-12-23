@@ -5,21 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Sourced design data for US and Canadian driver licenses and ID cards by issuer and era, with a PDF417 barcode scan view and clear limits.">
   <title>ID design data</title>
-  <style>
-    :root { color-scheme: light; font: 16px/1.55 system-ui, sans-serif; color: #202124; background: #f6f8fa; }
-    body { max-width: 760px; margin: 0 auto; padding: 32px 20px 56px; }
-    header, section { background: #fff; border: 1px solid #d0d7de; border-radius: 12px; padding: 22px; margin: 18px 0; }
-    h1 { line-height: 1.2; }
-    h2 { font-size: 1.15rem; }
-    .notice { border-left: 4px solid #bf8700; padding-left: 14px; }
-    a { color: #0969da; }
-    .button { display: inline-block; border-radius: 7px; background: #0969da; color: white; padding: 10px 15px; text-decoration: none; font-weight: 650; }
-    small { color: #57606a; }
-  </style>
+  <meta name="theme-color" content="#1d3557">
+  <link rel="stylesheet" href="app.css">
+  <script>try{var m=localStorage.getItem('iddata.theme');if(m==='light'||m==='dark')document.documentElement.dataset.theme=m;}catch(e){}</script>
 </head>
 <body>
+<header class="top"><a class="brand" href="./">ID design data</a><nav aria-label="Main"><a class="nav" href="./#/guide">Guide</a><a class="nav" href="./#/scan">Scan</a><a class="nav" href="about.html" aria-current="page">About</a></nav></header>
+<main id="main">
   <header>
-    <h1>ID design data</h1>
+    <h1>About ID design data</h1>
     <p>Sourced card design data for US and Canadian driver licenses and ID cards, by issuer and design era. A barcode scan view in the same app reads a PDF417 barcode and links to the matching issuer and era. It is not a card verifier, and it is not the broader research project.</p>
     <p><a class="button" href="./">Open ID design data</a></p>
     <p><small>MDLs are out of scope. mDL research may be cited only when it directly informs a clearly labelled comparison with physical-card checks.</small></p>
@@ -28,7 +22,7 @@
   <section aria-labelledby="limits">
     <h2 id="limits">What the scan view checks—and what it cannot establish</h2>
     <p>The scan view decodes a PDF417 barcode and checks its structure, issuer, fields, dates, and selected published rules. It reports <strong>NO DATA ISSUES</strong>, <strong>LOOK CLOSER</strong>, or <strong>COULD NOT CHECK</strong>. “No data issues” means only that the checks performed found no known issue; absence of findings is not validation or a declaration that a card is genuine.</p>
-    <p class="notice"><strong>A signed barcode does not authenticate the physical portrait.</strong> California DMV says its VC Barcode protects barcode data, while the card's printed text and photo are not protected by the signature. Compare the encoded fields with the printed fields and compare the portrait with the person presenting the card. A valid signature alone does not prove that the card is original, that the printed portrait is authentic, or that it belongs to the bearer. See the <a href="https://www.dmv.ca.gov/portal/driver-licenses-identification-cards/digital-signature/">California DMV guidance</a>.</p>
+    <p class="notice" style="border-left:4px solid var(--focus);padding-left:.75rem"><strong>A signed barcode does not authenticate the physical portrait.</strong> California DMV says its VC Barcode protects barcode data, while the card's printed text and photo are not protected by the signature. Compare the encoded fields with the printed fields and compare the portrait with the person presenting the card. A valid signature alone does not prove that the card is original, that the printed portrait is authentic, or that it belongs to the bearer. See the <a href="https://www.dmv.ca.gov/portal/driver-licenses-identification-cards/digital-signature/">California DMV guidance</a>.</p>
     <p>The app works offline after it is available locally. California signature verification is a separate offline check; an opt-in live revocation/status check contacts California DMV endpoints. Loading this hosted page makes requests to GitHub Pages; any host-side request logging is controlled by the hosting provider, not implemented by this app.</p>
   </section>
 
@@ -59,5 +53,7 @@
     <p>Download the <a href="demo.html" download="id-design-data.html">single-file app</a> to keep a local copy that works from a file. The same barcode checks are also available as a <a href="demo/barcode-check.html" download="barcode-check.html">standalone page</a>, an offline copy for people who only need the scan. Camera access may require HTTPS or localhost, depending on the browser. Images and barcode strings are processed in the browser and are not uploaded by the checker.</p>
     <p><a href="demo/THIRD_PARTY_NOTICES.md">Third-party software notices</a>.</p>
   </section>
+</main>
+<footer><p><a href="./">ID design data</a> &middot; <a href="data/build-info.json">Build information</a></p></footer>
 </body>
 </html>

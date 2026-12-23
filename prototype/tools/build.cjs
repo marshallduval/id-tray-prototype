@@ -69,7 +69,9 @@ function build(root = path.resolve(__dirname, "..", "..")) {
   fs.mkdirSync(path.join(site, "demo"), { recursive: true });
   fs.writeFileSync(path.join(dist, "barcode-check.html"), html);
   fs.copyFileSync(path.join(root, "site", "public", "index.html"), path.join(site, "about.html"));
-  fs.writeFileSync(path.join(site, "demo", "barcode-check.html"), html);
+  // The hosted copy links back to the app (one entry path); the downloadable dist/barcode-check.html stays unchanged.
+const hostedNote = '<p class="note">Offline copy of the scan check. The full <a href="../">ID design data</a> site has the issuer and era data this check links to.</p>';
+fs.writeFileSync(path.join(site, "demo", "barcode-check.html"), html.replace("</span></h1>", "</span></h1>" + hostedNote));
   fs.copyFileSync(path.join(root, "prototype", "THIRD_PARTY_NOTICES.md"), path.join(site, "demo", "THIRD_PARTY_NOTICES.md"));
 
   const expected = ["about.html", "demo/THIRD_PARTY_NOTICES.md", "demo/barcode-check.html"];
