@@ -126,7 +126,7 @@ function has(res, level, what) {
   expect("pointer names the design and a source", /2018 design/.test(g3.facts.pointer) && /S-WADOL/.test(g3.facts.pointer));
   expect("WA licence issued 2017-05: 2017 design", core.matchEra(eras, "WA", true, new Date(Date.UTC(2017, 4, 1))).rows[0].design_name === "2017 design");
   expect("WA licence issued 2015: gap", core.matchEra(eras, "WA", true, new Date(Date.UTC(2015, 0, 1))).status === "gap");
-  expect("issuer with no rows: none", core.matchEra(eras, "NY", true, new Date(Date.UTC(2026, 0, 1))).status === "none");
+  expect("issuer with no rows: none", core.matchEra(eras, "ZZ", true, new Date(Date.UTC(2026, 0, 1))).status === "none");
   expect("evidence: good test card is B2 (design not confirmed by data)", core.evidenceLevel(g3).level === "B2");
   expect("evidence: known issuer with a failed rule stops at B1", core.evidenceLevel(check(caCard("10152025"), today, eras)).level === "B1");
   expect("evidence: unknown version cannot claim B2 self-consistency", core.evidenceLevel(check(unknownVersionRaw, today, eras)).level === "B1");
@@ -156,6 +156,10 @@ function has(res, level, what) {
   expect("DDA F with DDB and DCK: minimum OK", has(fedOk, "OK", "REAL ID barcode minimum"), JSON.stringify(fedOk.checks));
   expect("DDA F success does not claim to verify physical card status", /not independent proof of card status/.test(fedOk.checks.find(c => c.what === "REAL ID barcode minimum").detail));
   expect("DDA F with DDB and DCK: verdict PASS", core.verdict(fedOk) === "PASS");
+  expect("DDA F is worded as an unverified barcode claim", fedOk.checks.some(c => c.what === "Compliance type" && /this field is not verified/.test(c.detail)));
+  expect("DDA F with blank DCK: federal minimum flagged", has(check(compliant.replace("DCKTEST0000001", "DCK"), today), "LOOK", "REAL ID barcode minimum"));
+  expect("DDA F with unavailable DCK (NONE): federal minimum flagged", has(check(compliant.replace("DCKTEST0000001", "DCKNONE"), today), "LOOK", "REAL ID barcode minimum"));
+  expect("DDA F with unavailable DCK (UNAVL): federal minimum flagged", has(check(compliant.replace("DCKTEST0000001", "DCKUNAVL"), today), "LOOK", "REAL ID barcode minimum"));
   expect("DDA N: no federal minimum row", !check(core.SAMPLES.good, today).checks.some(c => c.what === "REAL ID barcode minimum"));
 
   console.log(failures ? failures + " failure(s)" : "all passed");

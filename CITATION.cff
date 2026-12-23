@@ -4,3 +4,5 @@ title: "ID Tray public prototype"
 type: software
 url: "https://github.com/marshallduval/id-tray-prototype"
 license: Apache-2.0
+authors:
+  - alias: "marshallduval"
