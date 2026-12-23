@@ -4,6 +4,8 @@
 // The decoded text is never put in a URL: every link built here is an address from the data.
 import { parseAAMVA, parseDate, iso } from "./scan/js/core/aamva-parser.js";
 import { matchEra } from "./scan/js/core/eras.js";
+import { check } from "./scan/js/core/rules.js";
+import { observation, OBS_COLUMNS } from "./scan/js/core/observation.js";
 import { esc, cite } from "./views.js";
 
 const SUBFILE_KIND = { DL: "Driver licence subfile (DL)", ID: "Identification card subfile (ID)" };
@@ -41,6 +43,9 @@ export function narrowEras(rows, el) {
 export function analyse(text, idx, guide) {
   const p = parseAAMVA(text);
   if (!p.header) return { ok: false, notes: p.notes };
+  // The prototype's rules (dates, validity, mandatory fields, edition vs issue date) run on every decode.
+  let rules = null;
+  try { rules = check(text, new Date(), undefined, tablesFor(idx)); } catch { rules = null; }
   const iss = idx.iins[p.header.iin] || null;
   const kinds = p.subfiles.map(s => s.type);
   const isLicence = kinds.includes("DL") ? true : kinds.includes("ID") ? false : null;
@@ -51,7 +56,7 @@ export function analyse(text, idx, guide) {
   const narrowed = era.rows.length ? narrowEras(era.rows, p.el) : { rows: [], reasons: [], conflict: false, dda: p.el.DDA || null, ddo: p.el.DDO || null };
   const version = idx.versions[String(+p.header.version)] || idx.versions[p.header.version] || null;
   return {
-    ok: true, header: p.header, issuer: iss, kinds, isLicence, country, issued, era, narrowed, version,
+    ok: true, rules, header: p.header, issuer: iss, kinds, isLicence, country, issued, era, narrowed, version,
     elements: p.order.map(id => ({ id, value: p.el[id], guide: guide.elements[id] || null, reads: readsAs(id, p.el[id], country, guide), z: /^Z/.test(id) })),
     zIds: p.order.filter(id => /^Z/.test(id)), repaired: Boolean(p.repaired), notes: p.notes
   };
@@ -137,6 +142,49 @@ function evPair(e) {
 
 const KEY_FIELDS = ["DCS", "DAC", "DBB", "DBD", "DBA", "DAQ"];
 
+// The prototype rules read these shapes: iins[iin] = [name, abbr, country], editions[version] = [published, name].
+function tablesFor(idx) {
+  return {
+    iins: Object.fromEntries(Object.entries(idx.iins).map(([k, v]) => [k, [v.name, v.abbr, v.country]])),
+    editions: Object.fromEntries(Object.entries(idx.versions).map(([k, v]) => [k, [v.edition_published, v.edition_name]]))
+  };
+}
+
+// Data that fails a sanity check, shown first. A pass is silent: there is no all-clear line.
+// shortcut: the prototype's expiry message names a Washington rule; that sentence is cut here. The fix belongs in the prototype rules.
+const SKIP_WHAT = new Set(["Age"]);
+export function failedChecks(a) {
+  if (!a.rules) return [];
+  return a.rules.checks.filter(c => c.level === "LOOK" && !SKIP_WHAT.has(c.what))
+    .map(c => ({ what: c.what, detail: String(c.detail || "").replace(/\s*Not valid for age checks in Washington \(WAC[^)]*\)\.?/, "") }));
+}
+function flagsBlock(a) {
+  const f = failedChecks(a);
+  if (!f.length) return "";
+  return `<section class="flags" aria-labelledby="h-flags"><h2 id="h-flags">Does not add up</h2><ul class="plain">${f.map(c => `<li><strong>${esc(c.what)}</strong>: ${esc(c.detail)}</li>`).join("")}</ul></section>`;
+}
+
+// How to inspect the physical card: the marking to look for, then the first cited features with the way to check each.
+function inspectBlock(era, a, idx, guide) {
+  if (!era) return "";
+  const marks = marksFor(era, a);
+  const cited = (idx.security[a.issuer.abbr] || []).map(c => guide.features.find(f => f.requirement_id === c.requirement_id)).filter(f => f && f.guide).slice(0, 3);
+  const short = s => { const t = String(s || ""); return t.length > 150 ? t.slice(0, 147).replace(/\s+\S*$/, "") + "..." : t; };
+  const items = [
+    marks.length ? `<li>Marking: <strong>${marks.map(esc).join("; ")}</strong></li>` : "",
+    ...cited.map(f => `<li><strong>${esc(f.feature)}</strong>: ${esc(short(f.guide.how_to_check))} <span class="muted">(${esc(f.guide.tool)})</span></li>`)
+  ].filter(Boolean);
+  if (!items.length) return "";
+  return `<section class="inspect" aria-labelledby="h-insp"><h2 id="h-insp">Check on the card</h2><ul class="plain">${items.join("")}</ul></section>`;
+}
+
+// Structure-only record, the same one the prototype exports: no name, number, address or raw text; dates cut to the month.
+export function anonymousRecord(a, idx, decodedFrom) {
+  if (!a.ok || !a.rules) return null;
+  const row = observation(a.rules, new Date(), decodedFrom, tablesFor(idx));
+  return row ? OBS_COLUMNS.join(",") + "\n" + row : null;
+}
+
 // Result first (section 20.1 item 1): summary, then checks, then every field, then barcode details.
 export function renderScanResult(a, idx, guide) {
   const again = `<p><button type="button" class="button" id="scan-again">Scan another</button></p>`;
@@ -144,37 +192,35 @@ export function renderScanResult(a, idx, guide) {
     return `<section aria-labelledby="h-res"><h2 id="h-res" tabindex="-1">Could not read the barcode text</h2>${again}${a.notes.map(n => `<p>${esc(n)}</p>`).join("")}<p class="muted">The text must start with an AAMVA header ("ANSI " and a 6-digit IIN).</p><p class="muted">A barcode was read, but it is not an AAMVA driver licence or state ID barcode. Work, school and some other photo IDs have none. Try the barcode on the back of a driver licence or state ID card.</p></section>`;
   }
   const h = a.header, iss = a.issuer;
-  const issuerLine = iss
-    ? `<p class="summary-issuer"><a href="#/issuer/${esc(iss.abbr.toLowerCase())}">${esc(iss.name)} (${esc(iss.abbr)})</a></p>`
-    : `<p>IIN ${esc(h.iin)}: not in issuers.csv. No issuer view is linked.</p>`;
   const ver = `IIN ${esc(h.iin)}. AAMVA version ${esc(h.version)}${a.version ? ` (${esc(a.version.edition_name)}, published ${esc(a.version.edition_published)})` : ", not listed in aamva_versions.csv"}; jurisdiction version ${esc(h.jurVersion)}.`;
   const eb = iss ? eraBlock(a) : { html: "", era: null };
+  // The era line already links to the issuer. Without a matched era, keep one small link so the issuer view stays reachable.
+  const issuerLine = !iss ? `<p>IIN ${esc(h.iin)}: not in issuers.csv. No issuer view is linked.</p>`
+    : eb.era ? "" : `<p class="summary-issuer"><a href="#/issuer/${esc(iss.abbr.toLowerCase())}">${esc(iss.abbr)} issuer data</a></p>`;
   const d = a.narrowed.dda, info = d && DECLARED[d];
   const declared = info ? `<p><strong>Declares: ${esc(info.text)}</strong> (<a href="#/element/DDA">DDA</a> = ${esc(d)}${a.narrowed.ddo === "1" ? `, <a href="#/element/DDO">DDO</a> = 1` : ""})</p>`
     : `<p>No REAL ID declaration in the barcode (<a href="#/element/DDA">DDA</a> absent${d ? `; value "${esc(d)}"` : ""}).</p>`;
-  const marks = eb.era ? marksFor(eb.era, a) : [];
-  const look = marks.length ? `<p>Look for: <strong>${marks.map(esc).join("; ")}</strong></p>` : "";
   const key = a.elements.filter(e => KEY_FIELDS.includes(e.id)).sort((x, y) => KEY_FIELDS.indexOf(x.id) - KEY_FIELDS.indexOf(y.id));
   const keyHtml = key.length ? `<dl class="key-fields">${key.map(e => `<div><dt>${esc(e.guide ? e.guide.plain_name : e.id)}</dt><dd>${evPair(e)}</dd></div>`).join("")}</dl>` : "";
   const legend = `<p class="ev-legend"><span class="ev ev-raw"><span class="ev-label">In the barcode</span> exact text</span> <span class="ev ev-read"><span class="ev-label">We read this as</span> our plain reading</span></p>`;
   const checks = eb.era ? checksBlock(eb.era, a, idx, guide) : "";
   const z = a.zIds.length ? `<p>Issuer-defined fields: ${a.zIds.map(esc).join(", ")}.</p>` : "";
-  return `<section aria-labelledby="h-res" class="result-summary"><div class="result-head"><h2 id="h-res" tabindex="-1">Result</h2>${again}</div>
-${issuerLine}${eb.html}${declared}${look}${legend}${keyHtml}
-${a.repaired ? `<p class="muted">Field separators were missing and were repaired. Check the values.</p>` : ""}
-<p class="muted">Decoded on this device; nothing is sent or stored.<span class="explain"> This shows what the barcode holds and what to compare on the card. It does not say a card is real.</span></p></section>
+  const flags = flagsBlock(a), inspect = inspectBlock(eb.era, a, idx, guide);
+  const actions = `<p class="result-actions"><button type="button" class="button" id="scan-export">Copy anonymous record</button> <button type="button" class="button" id="scan-clear">Clear result</button></p><p class="muted export-note">This does not say a card is real. The record keeps version numbers, field ids and months. It leaves out names, numbers, addresses and the raw text. Nothing is sent.</p>`;
+  return `<section aria-labelledby="h-res" class="result-summary"><h2 id="h-res" tabindex="-1" class="sr">Result</h2>
+${flags}${inspect}${issuerLine}${eb.html}${declared}${legend}${keyHtml}${actions}
+${a.repaired ? `<p class="muted">Field separators were missing and were repaired. Check the values.</p>` : ""}</section>
 ${checks}
 ${declaredBlock(a, guide)}
 <section aria-labelledby="h-fields"><h2 id="h-fields">Decoded fields (${a.elements.length})</h2><p class="muted explain">Tap a field to see what it is, how to read it and what on the card it should agree with.</p>
 <ul class="plain fields">${a.elements.map(e => fieldItem(e, guide)).join("")}</ul></section>
 <section aria-labelledby="h-bar"><h2 id="h-bar">Barcode details</h2><p>${a.kinds.map(k => esc(SUBFILE_KIND[k] || "Subfile " + k)).join(", ") || "No subfile designators read."}</p><p>${ver}</p>${z}
-<p><button type="button" class="button" id="scan-clear">Clear result</button></p></section>`;
+</section>`;
 }
 
 export function renderScanShell(samples) {
-  return `<p><a href="#/">Back to all issuers</a></p><h1 id="view-heading" tabindex="-1">Scan</h1>
+  return `<h1 id="view-heading" tabindex="-1" class="scan-title">Scan an ID barcode</h1>
 <div id="scan-controls">
-<p><strong>Decoded on this device. Nothing is sent or stored.</strong><span class="explain"> The result is cleared when you leave this view.</span></p>
 <div class="scan-actions">
 <button type="button" class="button" id="scan-camera">Scan with camera</button>
 <button type="button" class="button" id="scan-stop" hidden>Stop camera</button>
@@ -184,12 +230,14 @@ export function renderScanShell(samples) {
 </div>
 <label id="scan-zoom-label" hidden>Zoom <input id="scan-zoom" type="range"></label>
 <div id="scan-cam" class="scan-cam" hidden><video id="scan-video" playsinline muted></video></div>
+<details class="scan-more"><summary>Paste text or try a sample</summary>
 <form id="scan-form" class="filters">
-<label for="scan-text">Or paste barcode text</label><textarea id="scan-text" rows="5" autocomplete="off" spellcheck="false"></textarea>
+<label for="scan-text">Barcode text</label><textarea id="scan-text" rows="4" autocomplete="off" spellcheck="false"></textarea>
 <button type="submit" class="button">Read pasted text</button>
-<label for="scan-sample">Or try a made-up sample</label><select id="scan-sample"><option value="">Choose a sample</option>${samples.map((s, i) => `<option value="${esc(s.key)}">Sample ${i + 1}: ${esc(s.label)}</option>`).join("")}</select>
-</form>
+<label for="scan-sample">Made-up sample</label><select id="scan-sample"><option value="">Choose a sample</option>${samples.map((s, i) => `<option value="${esc(s.key)}">Sample ${i + 1}: ${esc(s.label)}</option>`).join("")}</select>
+</form></details>
 </div>
+<p class="muted scan-privacy">Decoded on this device. Nothing is sent or stored.</p>
 <p id="scan-status" role="status" class="muted"></p>
 <div id="scan-result"></div>`;
 }

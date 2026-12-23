@@ -4,7 +4,7 @@ import { createZxingEngine } from "./scan/js/decode/engine-zxing.js";
 import { createCameraController } from "./scan/js/media/camera.js";
 import { decodePhotoFile } from "./scan/js/media/photo.js";
 import { SAMPLES } from "./scan/js/core/samples.js";
-import { analyse, renderScanResult, renderScanShell } from "./scan-view.js";
+import { analyse, renderScanResult, renderScanShell, anonymousRecord } from "./scan-view.js";
 
 const SAMPLE_LABELS = { good: "Washington licence", era: "Washington, older AAMVA edition", future: "Oregon licence", canada: "British Columbia licence", broken: "unknown IIN, broken fields" };
 
@@ -32,17 +32,28 @@ export async function mount(main, { loadJson, live }) {
   const result = $("scan-result"), status = $("scan-status"), text = $("scan-text");
   const say = (t, err) => { status.textContent = t; status.className = err ? "err" : "muted"; };
 
+  let record = null;
+  // Clipboard only; nothing is sent. Falls back to a hidden textarea where the clipboard API is not allowed.
+  async function copyRecord() {
+    if (!record) return;
+    try { await navigator.clipboard.writeText(record); say("Copied the anonymous record. Nothing was sent."); }
+    catch {
+      const ta = document.createElement("textarea"); ta.value = record; ta.setAttribute("readonly", ""); document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); say("Copied the anonymous record. Nothing was sent."); } catch { say("Could not copy. Select and copy it by hand.", true); }
+      ta.remove();
+    }
+  }
   const controls = $("scan-controls"), heading = $("view-heading");
   // Result first (section 20.1 item 1): fold the controls away and bring the result to the top of the screen.
-  function show(raw) {
-    result.innerHTML = renderScanResult(analyse(raw, idx, guide), idx, guide);
-    controls.hidden = true;
+  function show(raw, source) {
+    const a = analyse(raw, idx, guide);
+    const more = document.querySelector(".scan-more"); if (more) more.open = false;
     const h = $("h-res");
-    if (h) { (h.closest("section") || h).scrollIntoView({ block: "start" }); h.focus({ preventScroll: true }); }
+    if (h) { (h.closest("section") || h).scrollIntoView({ block: "nearest" }); h.focus({ preventScroll: true }); }
     if (live) live.textContent = h ? h.textContent : "";
     for (const id of ["scan-clear", "scan-again"]) { const b = $(id); if (b) b.addEventListener("click", again); }
   }
-  function wipe() { result.innerHTML = ""; text.value = ""; $("scan-sample").value = ""; say(""); controls.hidden = false; }
+  function wipe() { record = null; result.innerHTML = ""; text.value = ""; $("scan-sample").value = ""; say(""); controls.hidden = false; }
   function again() { wipe(); window.scrollTo(0, 0); $("scan-camera").focus({ preventScroll: true }); if (heading) heading.scrollIntoView({ block: "start" }); }
 
   const camera = createCameraController({
@@ -50,7 +61,7 @@ export async function mount(main, { loadJson, live }) {
     zoomLbl: $("scan-zoom-label"), zoomInput: $("scan-zoom"), getUseNative: () => true, zxingEngine: zxing,
     // The prototype's message about serving prototype/src does not apply here.
     onStatus: (t, err) => say(/secure page/.test(t) ? "The camera needs this page over https or on localhost. Paste text or read a photo instead." : t, err),
-    onFound: raw => { say("Barcode read."); show(raw); }
+    onFound: raw => { say("Barcode read."); show(raw, "camera"); }
   });
   $("scan-camera").addEventListener("click", () => { loadZxRuntime().catch(() => {}); camera.start(); });
   $("scan-stop").addEventListener("click", () => camera.stop());
@@ -70,14 +81,14 @@ export async function mount(main, { loadJson, live }) {
     if (!f) return;
     say("Reading the photo.");
     readPhoto(f).then(r => {
-      if (r && r.text) { say("Barcode read from the photo."); show(r.text); }
+      if (r && r.text) { say("Barcode read from the photo."); show(r.text, "photo"); }
       else say("No barcode found in the photo. Try closer, flatter, with less glare.", true);
     }, err => say("Could not read the photo: " + (err && err.message ? err.message : err), true));
   };
   $("scan-photo").addEventListener("change", onPhoto);
   $("scan-photo-cam").addEventListener("change", onPhoto);
-  $("scan-form").addEventListener("submit", e => { e.preventDefault(); if (text.value.trim()) show(text.value); else say("Paste the barcode text first.", true); });
-  $("scan-sample").addEventListener("change", e => { const k = e.target.value; if (SAMPLES[k]) { say("Made-up sample. Fictional data."); show(SAMPLES[k]); } });
+  $("scan-form").addEventListener("submit", e => { e.preventDefault(); if (text.value.trim()) show(text.value, "paste"); else say("Paste the barcode text first.", true); });
+  $("scan-sample").addEventListener("change", e => { const k = e.target.value; if (SAMPLES[k]) { say("Made-up sample. Fictional data."); show(SAMPLES[k], "test"); } });
   const onHide = () => { if (document.hidden && camera.isActive()) { camera.stop(); say("Camera stopped because the page was hidden."); } };
   document.addEventListener("visibilitychange", onHide);
 
