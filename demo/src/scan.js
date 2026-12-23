@@ -47,6 +47,9 @@ export async function mount(main, { loadJson, live }) {
   // Result first (section 20.1 item 1): fold the controls away and bring the result to the top of the screen.
   function show(raw, source) {
     const a = analyse(raw, idx, guide);
+    record = anonymousRecord(a, idx, source);
+    result.innerHTML = renderScanResult(a, idx, guide);
+    const ex = $("scan-export"); if (ex) ex.addEventListener("click", copyRecord);
     const more = document.querySelector(".scan-more"); if (more) more.open = false;
     const h = $("h-res");
     if (h) { (h.closest("section") || h).scrollIntoView({ block: "nearest" }); h.focus({ preventScroll: true }); }
