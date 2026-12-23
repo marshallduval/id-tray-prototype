@@ -3,7 +3,7 @@
 import { NAMES, iso, parseDate, yearsBetween, addYears, parseAAMVA } from "./aamva-parser.js";
 import { matchEra } from "./eras.js";
 
-export const RULES_DATE = "2026-12-07";
+export const RULES_DATE = "2026-12-18";
 
 // Mandatory elements in every edition read (2010-2026), AAMVA CDS Annex D, Table D.3.
 export const MANDATORY_ALL = ["DBA", "DCS", "DAC", "DAD", "DBD", "DBB", "DBC", "DAY", "DAU", "DAG", "DAI", "DAJ", "DAK", "DAQ", "DCF", "DCG", "DDE", "DDF", "DDG"];
