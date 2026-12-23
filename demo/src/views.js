@@ -46,6 +46,9 @@ export function parseRoute(hash) {
   if (parts[0] === "feature" && parts.length === 2 && idOk(parts[1])) return { name: "feature", id: parts[1] };
   if (parts[0] === "source" && parts.length === 2 && idOk(parts[1])) return { name: "source", id: parts[1] };
   if (parts[0] === "review" && parts.length === 1) return { name: "review" };
+  if (parts[0] === "guide" && parts.length === 1) return { name: "guide" };
+  if (parts[0] === "element" && parts.length === 2 && ok(parts[1], /^[A-Z][A-Z0-9]{2}$/)) return { name: "element", id: parts[1] };
+  if (parts[0] === "threat" && parts.length === 2 && ok(parts[1], /^[A-C](\.[0-9]){0,2}$/)) return { name: "threat", id: parts[1] };
   if (parts[0] === "scan" && parts.length === 1) return { name: "scan" };
   return { name: "notfound" };
 }
@@ -58,6 +61,7 @@ export function dataPath(route) {
   if (route.name === "source") return [`data/source/${route.id}.json`];
   if (route.name === "review") return ["data/review.json"];
   if (route.name === "scan") return ["data/scan-index.json"];
+  if (route.name === "guide" || route.name === "element" || route.name === "threat") return ["data/guide.json"];
   return [];
 }
 
@@ -118,6 +122,7 @@ export function renderSecurity(list, abbr, findingsById = {}) {
   if (!list.length) return `<p class="muted">No security feature with a citation on file.</p>`;
   return `<ul class="plain">${list.map(e => `<li class="finding"><h3>${esc(e.feature || e.requirement_id)}</h3>
 <p class="muted">AAMVA CDS 2026 ${featureLink(e.requirement_id)}, ${esc(e.level || "level not recorded")}${e.category ? `, ${esc(String(e.category).replace(/_/g, " "))}` : ""}</p>
+${e.guide ? `<details><summary>What it is and how to check</summary><p>${esc(e.guide.what_it_is)}</p><p><strong>Check</strong> (${esc(e.guide.tool)}): ${esc(e.guide.how_to_check)}</p><p><strong>Signs of an attack:</strong> ${esc(e.guide.attack_signs)}</p>${e.threats && e.threats.length ? `<p class="muted">Counters: ${e.threats.map(threatLink).join(", ")}</p>` : ""}<p class="muted">Our explanation.</p></details>` : ""}
 <ul class="cites">${e.citations.map(c => {
     const f = c.row_id ? findingsById[c.row_id] : null;
     const what = c.kind === "era-text"
@@ -181,7 +186,8 @@ export function renderIssuer(d) {
 <p>${esc(d.issuer.country)}, IIN ${esc(d.issuer.iin)}</p><p class="row-counts">${countsLine(d.counts)}</p>
 <section aria-labelledby="h-eras"><h2 id="h-eras">Design eras, oldest first (${d.eras.length})</h2>${eras}</section>
 <section aria-labelledby="h-sec"><h2 id="h-sec">Security features (${d.security.length})</h2><p class="muted">Grouped by AAMVA CDS 2026 Annex B row. Each line is a citation. A feature not listed has no citation on file; that does not mean the card lacks it.</p>${renderSecurity(d.security, d.issuer.abbr, byId)}
-<h3>Other security findings (${d.security_other.length})</h3>${otherSec}</section>
+<h3>Other security findings (${d.security_other.length})</h3>${otherSec}
+<h3>Expected by the standard, no citation on file (${d.expected.length})</h3><p class="muted">Mandatory in AAMVA CDS 2026, so a card built to it should have these. No ${esc(d.issuer.name)} source on file names them yet. Older designs follow older editions.</p><ul class="plain">${d.expected.map(f => renderGuideFeature(f, "Expected")).join("")}</ul></section>
 <section aria-labelledby="h-ev"><h2 id="h-ev">Other findings with official text (${nonSec.length})</h2>${evidence}</section>
 <section aria-labelledby="h-body"><h2 id="h-body">Issuing body</h2>${body}</section>
 <section aria-labelledby="h-nk"><h2 id="h-nk">Not known (${d.findings.filter(f => f.status === "unconfirmed" || f.status === "nothing-found").length})</h2>${unknown}</section>
@@ -203,9 +209,11 @@ export function renderEra(d) {
   const total = Object.values(d.issuer_counts).reduce((a, b) => a + b, 0);
   return `<p><a href="#/issuer/${esc(abbr)}">Back to ${esc(d.issuer.name)}</a></p><h1 id="view-heading" tabindex="-1">${esc(e.design_name || "Unnamed design")}</h1>
 <p>${esc(cardLabel(e.card_type))}, issued ${esc(eraWhen(e))}.</p><p>Grade: ${esc(e.grade || "not recorded")}. Maximum validity: ${orNot(e.max_validity_years, "not recorded")}${e.max_validity_years ? " years" : ""}.</p>
+<section aria-labelledby="h-rid"><h2 id="h-rid">REAL ID</h2>${renderRealId(d.real_id)}</section>
 <section aria-labelledby="h-front"><h2 id="h-front">Front</h2>${feats ? `<ul class="plain">${feats}</ul>` : `<p class="muted">Not recorded for this era.</p>`}</section>
 <section aria-labelledby="h-am"><h2 id="h-am">Security features in this design era (${d.annex_matches.length})</h2>${am}</section>
 <section aria-labelledby="h-isec"><h2 id="h-isec">Security features cited for ${esc(d.issuer.name)} (${d.issuer_security.length})</h2><p class="muted">Not tied to an era in the data, so they may not apply to this design.</p>${renderSecurity(d.issuer_security, d.issuer.abbr, secById)}</section>
+<section aria-labelledby="h-exp"><h2 id="h-exp">Expected by the standard, no citation on file (${d.expected.length})</h2><p class="muted">Mandatory in AAMVA CDS 2026. Older designs follow older editions.</p><ul class="plain">${d.expected.map(f => renderGuideFeature(f, "Expected")).join("")}</ul></section>
 <section aria-labelledby="h-back"><h2 id="h-back">Back and barcode</h2><p class="muted">Not recorded for this era. Barcode findings are issuer-level.</p></section>
 <section aria-labelledby="h-src"><h2 id="h-src">Source for this era</h2>${src}${d.notes ? `<p><span class="muted">Research note:</span> ${esc(d.notes)}</p>` : ""}</section>
 <section aria-labelledby="h-il"><h2 id="h-il">Issuer-level findings</h2><p class="muted">Not tied to an era in the data.</p><p class="row-counts">${countsLine(d.issuer_counts)}</p><p><a href="#/issuer/${esc(abbr)}">Open all ${esc(total)} on the issuer view</a></p></section>
@@ -241,7 +249,10 @@ export function renderFeature(d) {
 <p class="claim">${esc(name || "name not recorded")}</p>
 <p>AAMVA CDS 2026, Annex ${esc(d.kind)}, page ${orNot(f.page_pdf, "not recorded")}. Source: ${sourceLink(f.source_id)}.</p>
 <p class="muted">The standard is a licensed document. Its text is not copied here; see page ${esc(f.page_pdf || "?")}.</p>
-<dl>${rows}</dl>${f.notes ? `<p><span class="muted">Note:</span> ${esc(f.notes)}</p>` : ""}
+${d.guide ? `<section aria-labelledby="h-fg"><h2 id="h-fg">What it is and how to check</h2><p>${esc(d.guide.what_it_is)}</p><p><strong>Check</strong> (${esc(d.guide.tool)}): ${esc(d.guide.how_to_check)}</p><p><strong>Signs of an attack:</strong> ${esc(d.guide.attack_signs)}</p><p class="muted">Our explanation, not the standard's text.</p></section>` : ""}
+${f.level === "mandatory" ? `<p><strong>Mandatory:</strong> expected on every card built to AAMVA CDS 2026, whether or not an issuer source names it.</p>` : ""}
+${d.threats && d.threats.length ? `<section aria-labelledby="h-ft"><h2 id="h-ft">Threats it counters</h2><ul class="plain">${d.threats.map(t => `<li>${threatLink(t)}<br><span class="muted">${esc(t.plain_meaning)}</span></li>`).join("")}</ul></section>` : ""}
+<details><summary>Row in the standard's table</summary><dl>${rows}</dl></details>${f.notes ? `<p><span class="muted">Note:</span> ${esc(f.notes)}</p>` : ""}
 ${matrix}
 <section aria-labelledby="h-em"><h2 id="h-em">Era text matches (${d.era_matches.length})</h2>${matches}</section>
 <section aria-labelledby="h-fd"><h2 id="h-fd">Findings citing this id (${d.findings.length})</h2>${finds}</section>`;
@@ -298,4 +309,61 @@ export function renderReview(d) {
 export const HOSTED_SCAN_URL = "https://marshallduval.github.io/id-tray-prototype/app/#/scan";
 export function renderNoScan() {
   return `<h1 id="view-heading" tabindex="-1">Scan</h1><p>This single-file copy has no scanner, because a page opened from a file cannot load the barcode decoder.</p><p>${link(HOSTED_SCAN_URL, "Open the scan view in the hosted app")}</p><p><a class="button" href="#/">Open the issuer list</a></p>`;
+}
+
+// ---- Guide layer (section 19): fields, threats, features in plain words ----
+export const threatLink = t => `<a href="#/threat/${esc(t.id)}">${esc(t.id)} ${esc(t.name || "")}</a>`;
+const OURS = `<p class="muted">Our explanation, not the standard's text. Not yet reviewed by a second reader.</p>`;
+
+export function renderGuideFeature(f, note) {
+  const g = f.guide;
+  return `<li class="finding"><h3>${esc(f.feature)}</h3><p class="muted">${note ? esc(note) + ". " : ""}AAMVA CDS 2026 ${featureLink(f.requirement_id)}, ${esc(f.level || "")}${f.inspection && f.inspection.length ? `, ${esc(f.inspection.join(" and "))}` : ""}</p>
+${g ? `<p>${esc(g.what_it_is)}</p><p><strong>Check</strong> (${esc(g.tool)}): ${esc(g.how_to_check)}</p><p><strong>Signs of an attack:</strong> ${esc(g.attack_signs)}</p>` : ""}
+${f.threats && f.threats.length ? `<p class="muted">Counters: ${f.threats.map(threatLink).join(", ")}</p>` : ""}</li>`;
+}
+
+export function renderGuide(g) {
+  const groups = ["counterfeiting", "falsification", "misuse"];
+  const threats = groups.map(gr => `<h3>${esc(gr[0].toUpperCase() + gr.slice(1))}</h3><ul class="plain">${g.threats.filter(t => t.group === gr && t.parent).map(t => `<li>${threatLink(t)}<br><span class="muted">${esc(t.plain_meaning)}</span></li>`).join("")}</ul>`).join("");
+  const els = Object.values(g.elements).filter(e => !/^Placeholder/.test(e.plain_name));
+  return `<p><a href="#/">Back to all issuers</a></p><h1 id="view-heading" tabindex="-1">Guide</h1>
+<p>How to read an AAMVA card and its barcode, and how to name what is wrong when something is.</p>
+<section aria-labelledby="h-gt"><h2 id="h-gt">Kinds of counterfeit and forgery</h2><p class="muted">From the standard's threat categories. Use them to categorise a card that is not right.</p>${threats}</section>
+<section aria-labelledby="h-gm"><h2 id="h-gm">Security features every card should have</h2><p class="muted">Mandatory in AAMVA CDS 2026.</p><ul class="plain">${g.mandatory.map(id => renderGuideFeature(g.features.find(f => f.requirement_id === id))).join("")}</ul></section>
+<section aria-labelledby="h-ge"><h2 id="h-ge">Barcode fields (${els.length})</h2><ul class="plain">${els.map(e => `<li><a href="#/element/${esc(e.id)}">${esc(e.plain_name)}</a> <code>${esc(e.id)}</code></li>`).join("")}</ul></section>${OURS}`;
+}
+
+export function renderElement(g, id) {
+  const e = g.elements[id];
+  if (!e) return renderNotFound();
+  const codes = g.codes[id] ? `<h2>Values</h2><dl>${Object.entries(g.codes[id]).map(([c, m]) => `<dt><code>${esc(c)}</code></dt><dd>${esc(m)}</dd>`).join("")}</dl>` : "";
+  const th = e.mismatch_threats.map(t => g.threats.find(x => x.id === t)).filter(Boolean);
+  return `<p><a href="#/guide">Back to the guide</a></p><h1 id="view-heading" tabindex="-1">${esc(e.plain_name)}</h1>
+<p><code>${esc(id)}</code>. AAMVA CDS 2026 ${featureLink(e.requirement_id)}, page ${esc(e.page_pdf)}. In editions: ${esc(e.editions)}.</p>
+<p>${esc(e.what_it_is)}</p><h2>How to read it</h2><p>${esc(e.how_to_read)}</p>${codes}
+<h2>On the card</h2><p>${esc(e.card_face)}</p>${e.real_id_role ? `<h2>REAL ID</h2><p>${esc(e.real_id_role)}</p>` : ""}
+${th.length ? `<h2>If the card and barcode disagree</h2><ul class="plain">${th.map(t => `<li>${threatLink(t)}<br><span class="muted">${esc(t.plain_meaning)}</span></li>`).join("")}</ul>` : ""}${OURS}`;
+}
+
+export function renderThreat(g, id) {
+  const t = g.threats.find(x => x.id === id);
+  if (!t) return renderNotFound();
+  const subs = g.threats.filter(x => x.parent === id);
+  const parent = t.parent ? g.threats.find(x => x.id === t.parent) : null;
+  const byId = rid => g.features.find(f => f.requirement_id === rid);
+  const signs = t.signs.map(byId).filter(Boolean);
+  const counters = t.counters.map(byId).filter(Boolean).filter(f => !t.signs.includes(f.requirement_id));
+  return `<p><a href="#/guide">Back to the guide</a></p><h1 id="view-heading" tabindex="-1">${esc(t.id)} ${esc(t.name)}</h1>
+<p class="muted">${esc(t.group[0].toUpperCase() + t.group.slice(1))}${parent ? `, part of ${threatLink(parent)}` : ""}.${t.in_annex_b_scope === "no" ? " Outside the physical features of Annex B: found by data checks, issuer records or the person, not by the card body." : ""}</p>
+<p>${esc(t.plain_meaning)}</p><h2>What it may look like</h2><p>${esc(t.what_you_might_see)}</p>
+${subs.length ? `<h2>Kinds</h2><ul class="plain">${subs.map(x => `<li>${threatLink(x)}<br><span class="muted">${esc(x.plain_meaning)}</span></li>`).join("")}</ul>` : ""}
+${signs.length ? `<h2>Features that show it (${signs.length})</h2><ul class="plain">${signs.map(f => renderGuideFeature(f)).join("")}</ul>` : ""}
+${counters.length ? `<h2>Other features that counter it (${counters.length})</h2><p class="muted">From the standard's threat columns.</p><ul class="plain">${counters.map(f => `<li>${featureLink(f.requirement_id)} ${esc(f.feature)}</li>`).join("")}</ul>` : ""}${OURS}`;
+}
+
+const RID_TEXT = { compliant: "REAL ID compliant", not_compliant: "Not REAL ID compliant", enhanced: "Enhanced (EDL/EID), REAL ID compliant", both: "This era covers both REAL ID and non-REAL ID cards", unknown: "Not recorded" };
+export function renderRealId(r) {
+  const parts = [["compliant", "REAL ID card"], ["enhanced", "Enhanced card"], ["not_compliant", "Non-REAL ID card"]].filter(([k]) => r.marks[k].length)
+    .map(([k, l]) => `<li><strong>${esc(l)}:</strong> ${r.marks[k].map(esc).join("; ")}</li>`).join("");
+  return `<p><strong>${esc(RID_TEXT[r.status])}</strong>.</p>${parts ? `<ul class="plain">${parts}</ul>` : ""}<p class="muted">${esc(r.basis)} The barcode declares compliance in <a href="#/element/DDA">DDA</a>${r.kinds.includes("enhanced") ? ` and an enhanced card in <a href="#/element/DDO">DDO</a>` : ""}.</p>`;
 }

@@ -16,7 +16,7 @@ const PHASE1_ISSUERS = ["UT", "AK", "VA"];
 const STATUSES = ["official-text", "unconfirmed", "nothing-found", "lead"];
 const CSVS = ["issuers", "issuing_bodies", "design_eras", "sources", "search_f_findings", "issuer_barcode_security_findings", "issuer_signatures",
   "aamva_cds_security_features", "aamva_cds_pdf417_elements", "annex_coverage_matrix", "design_era_annex_map", "design_era_annex_ambiguities", "captures",
-  "aamva_versions", "parser_quirks"];
+  "aamva_versions", "parser_quirks", "pdf417_element_guide", "pdf417_value_codes", "threat_categories", "security_feature_guide"];
 // Prototype files copied into demo/dist/scan/ for #/scan (section 18.7 item 1). Paths are relative to prototype/src/.
 const SCAN_FILES = ["js/core/aamva-parser.js", "js/core/eras.js", "js/core/samples.js", "js/decode/engine-native.js", "js/decode/engine-zxing.js",
   "js/decode/image-rotate.js", "js/media/camera.js", "js/media/photo.js", "vendor/zx.js", "assets/decoder.wasm"];
@@ -57,7 +57,18 @@ const FIELDS = {
     ["not_covered", "array", "annex_coverage_matrix.csv", false, "Issuer codes with a not_covered cell. Not proof of absence."],
     ["not_in_matrix", "array", "issuers.csv", false, "Issuer codes with no matrix cell for this row."],
     ["era_matches", "array", "design_era_annex_map.csv", false, "Era text matches: abbr, slug, design_name, field, matched_text, confidence."],
-    ["findings", "array", "findings files", false, "Findings whose annex_ref equals this id: row_id, issuer, status, claim."]
+    ["findings", "array", "findings files", false, "Findings whose annex_ref equals this id: row_id, issuer, status, claim."],
+    ["guide", "object", "security_feature_guide.csv", true, "what_it_is, tool, how_to_check, attack_signs (our words). Null for Annex D rows."],
+    ["threats", "array", "threat_categories.csv", false, "Threat categories this row counters (Annex B threat columns): id, name, plain_meaning."]
+  ],
+  "guide.json": [
+    ["schema_version", "integer", "build", false, ""],
+    ["built_from", "string", "git", false, ""],
+    ["elements", "object", "pdf417_element_guide.csv", false, "Element id to plain_name, what_it_is, how_to_read, card_face, real_id_role, mismatch_threats, editions, requirement_id, page_pdf, reviewed."],
+    ["codes", "object", "pdf417_value_codes.csv", false, "Element id to code to meaning."],
+    ["threats", "array", "threat_categories.csv", false, "Threat categories with counters (features whose threat column is marked) and signs (features whose attack signs name the category)."],
+    ["features", "array", "aamva_cds_security_features.csv, security_feature_guide.csv", false, "Every Annex B row with level, category, inspection levels, threats and guide."],
+    ["mandatory", "array", "aamva_cds_security_features.csv", false, "Requirement ids of the mandatory Annex B rows."]
   ],
   "source/<source-id>.json": [
     ["schema_version", "integer", "build", false, ""],
@@ -70,8 +81,9 @@ const FIELDS = {
     ["schema_version", "integer", "build", false, ""],
     ["built_from", "string", "git", false, ""],
     ["iins", "object", "issuers.csv", false, "IIN to abbr, name and country."],
-    ["eras", "array", "design_eras.csv", false, "issuer_abbr, card_type, first_issue, last_issue, design_name, slug: the fields matchEra reads, plus the view address."],
-    ["versions", "object", "aamva_versions.csv", false, "AAMVA version number to edition_name and edition_published."]
+    ["eras", "array", "design_eras.csv", false, "issuer_abbr, card_type, first_issue, last_issue, design_name, slug (the fields matchEra reads, plus the view address), real_id, front, source, note_sources (sources named in the era notes)."],
+    ["versions", "object", "aamva_versions.csv", false, "AAMVA version number to edition_name and edition_published."],
+    ["security", "object", "security grouping", false, "Issuer abbr to cited security features: requirement_id and sources (source_id, title, publisher, date_seen, url). Loaded before a decode so the result needs no request."]
   ],
   "review.json": [
     ["schema_version", "integer", "build", false, ""],
@@ -93,6 +105,7 @@ const FIELDS = {
     ["coverage", "object", "annex_coverage_matrix.csv", false, "in_matrix, covered (requirement_id, feature, level, source_ids), not_covered_count."],
     ["security", "array", "matrix, era map, findings", false, "Security features by Annex B row: requirement_id, feature, level, category, citations (kind coverage, era-text, or official-text finding, with the full source row)."],
     ["security_other", "array", "findings", false, "Row ids of official-text security findings that name no Annex B row."],
+    ["expected", "array", "aamva_cds_security_features.csv", false, "Mandatory Annex B features with no citation for this issuer: expected on a card built to CDS 2026 (section 19.1 item 6), with the guide."],
     ["counts", "object", "findings", false, "Findings per status."]
   ],
   "issuer/<abbr>/<era>.json": [
@@ -108,6 +121,8 @@ const FIELDS = {
     ["issuer_not_known", "array", "findings", false, "Issuer-level findings with status unconfirmed or nothing-found."],
     ["annex_matches", "array", "design_era_annex_map.csv", false, "Text matches: field, matched_text, requirement_id, feature, confidence. A text match is not evidence status."],
     ["ambiguities", "array", "design_era_annex_ambiguities.csv", false, "Era text the classifier could not map: field, text, reason, candidates."],
+    ["real_id", "object", "design_eras.csv", false, "status (compliant, not_compliant, enhanced, both, unknown), kinds, marks per kind, basis (section 19.1 item 1)."],
+    ["expected", "array", "aamva_cds_security_features.csv", false, "Mandatory features with no citation for this issuer, with the guide."],
     ["issuer_security", "array", "security grouping", false, "The issuer's security features with citations (same shape as issuer security), not tied to an era in the data."],
     ["security_findings", "array", "findings", false, "The issuer's security findings in full (finding objects), referenced by issuer_security citations."]
   ],
@@ -207,6 +222,38 @@ const emptyCounts = () => ({ "official-text": 0, unconfirmed: 0, "nothing-found"
 const countBy = list => { const c = emptyCounts(); list.forEach(f => { c[f.status]++; }); return c; };
 const issuerTokens = v => String(v || "").split(/\s+/).filter(Boolean);
 
+// REAL ID status of a design era (section 19.1 item 1). Derived from real_id_marking and card_type by a fixed rule; never guessed.
+const RID_NC = /federal limits apply|not for federal|not for real ?id|non-?compliant|not real ?id/i;
+const RID_EN = /\bflag\b|enhanced/i;
+const RID_C = /\bstar\b|real ?id|compliant/i;
+// Split on ";" outside parentheses, so "Federal limits Apply (text; standard card)" stays one part.
+function splitTop(text) {
+  const out = []; let depth = 0, cur = "";
+  for (const ch of String(text || "")) {
+    if (ch === "(") depth++; else if (ch === ")") depth = Math.max(0, depth - 1);
+    if (ch === ";" && depth === 0) { out.push(cur); cur = ""; } else cur += ch;
+  }
+  out.push(cur);
+  return out.map(x => x.trim()).filter(Boolean);
+}
+function realIdOf(e) {
+  const marks = { not_compliant: [], compliant: [], enhanced: [] };
+  // A part such as "REAL ID star or Not for Federal Identification" names both kinds of card: split it on " or " as well.
+  for (const part of splitTop(e.real_id_marking).flatMap(x => x.split(/\s+or\s+(?![^(]*\))/i))) {
+    if (RID_NC.test(part)) marks.not_compliant.push(part);
+    else if (RID_EN.test(part)) marks.enhanced.push(part);
+    else if (RID_C.test(part)) marks.compliant.push(part);
+  }
+  const kinds = Object.keys(marks).filter(k => marks[k].length);
+  const enhancedType = /^enhanced_/.test(e.card_type || "");
+  if (enhancedType && !kinds.includes("enhanced")) kinds.push("enhanced");
+  const status = !kinds.length ? "unknown" : kinds.includes("not_compliant") && kinds.length > 1 ? "both" : kinds.includes("enhanced") ? "enhanced" : kinds[0];
+  const basis = !kinds.length ? "No REAL ID marking recorded for this era."
+    : `From the REAL ID marking on file${String(e.real_id_marking || "").trim() ? ` ("${String(e.real_id_marking).trim()}")` : ""}${enhancedType ? " and the card type (enhanced)" : ""}.`;
+  return { status, kinds, marks, basis };
+}
+const THREAT_COLS = { threat_a1: "A.1", threat_a2: "A.2", threat_b1: "B.1", threat_b2: "B.2", threat_c3: "C.3" };
+
 function eraSlug(e) { return `${e.first_issue ? slugPart(e.first_issue) : "undated"}-${slugPart(e.card_type)}`; }
 
 const ERA_LINES = [
@@ -280,6 +327,21 @@ function build(opts = {}) {
   const features = new Map([...featB, ...featD].map(x => [x.r.requirement_id, x]));
   for (const id of features.keys()) if (!ID_RE.test(id)) throw fail(`requirement_id "${id}" has characters not allowed in a view address`);
   const reqIds = new Set(features.keys());
+  // Guide layer (section 19): element, value-code, threat and feature explanations.
+  const split = v => String(v || "").split("|").map(x => x.trim()).filter(Boolean);
+  const threats = new Map(t.threat_categories.map(r => [r.threat_id, { id: r.threat_id, group: r.group, parent: clean(r.parent_id), name: r.name, plain_meaning: r.plain_meaning, what_you_might_see: r.what_you_might_see, in_annex_b_scope: r.in_annex_b_scope }]));
+  const featGuide = new Map(t.security_feature_guide.map(r => [r.requirement_id, { what_it_is: r.what_it_is, tool: r.tool, how_to_check: r.how_to_check, attack_signs: r.attack_signs }]));
+  const threatsOfFeature = id => { const x = features.get(id); return x && x.kind === "B" ? Object.entries(THREAT_COLS).filter(([c]) => clean(x.r[c])).map(([, tid]) => tid) : []; };
+  const threatRefs = id => threatsOfFeature(id).map(tid => ({ id: tid, name: threats.get(tid).name }));
+  for (const g of featGuide.keys()) if (!features.has(g)) throw fail(`security_feature_guide.csv: unknown requirement ${g}`);
+  const elements = {};
+  for (const r of t.pdf417_element_guide) elements[r.element_id] = { id: r.element_id, plain_name: r.plain_name, what_it_is: r.what_it_is, how_to_read: r.how_to_read, card_face: r.card_face, real_id_role: clean(r.real_id_role), mismatch_threats: split(r.mismatch_threats), editions: r.editions, requirement_id: r.requirement_id, page_pdf: r.page_pdf, reviewed: Boolean(clean(r.second_reader)) };
+  const codes = {};
+  for (const r of t.pdf417_value_codes) (codes[r.element_id] = codes[r.element_id] || {})[r.code] = r.meaning;
+  for (const id of Object.values(elements).flatMap(e => e.mismatch_threats)) if (!threats.has(id)) throw fail(`pdf417_element_guide.csv: unknown threat ${id}`);
+  const guideFeature = id => { const x = features.get(id); const r = x.r; return { requirement_id: id, feature: clean(r.feature), level: clean(r.level), category: clean(r.feature_category), family_min_optional: clean(r.min_optional_in_family), inspection: [clean(r.inspection_level_1) && "Level 1", clean(r.inspection_level_2) && "Level 2"].filter(Boolean), threats: threatRefs(id), guide: featGuide.get(id) || null }; };
+  const bRows = [...features.values()].filter(x => x.kind === "B").map(x => x.r.requirement_id);
+  const mandatory = bRows.filter(id => clean(features.get(id).r.level) === "mandatory");
   const annoPath = opts.annotationsPath || path.join(root, ANNOTATIONS);
   const annoList = fs.existsSync(annoPath) ? [].concat(JSON.parse(fs.readFileSync(annoPath, "utf8"))["@graph"] || []) : [];
   const allRowIds = new Set([...t.search_f_findings, ...t.issuer_barcode_security_findings].map(r => r.row_id));
@@ -312,7 +374,7 @@ function build(opts = {}) {
   // Era text matches and findings come first; a coverage-matrix source is added only if not already cited for that row.
   function securityFor(abbr, findings) {
     const byReq = new Map();
-    const entry = id => { if (!byReq.has(id)) { const r = features.get(id).r; byReq.set(id, { requirement_id: id, feature: clean(r.feature), level: clean(r.level), category: clean(r.feature_category), citations: [] }); } return byReq.get(id); };
+    const entry = id => { if (!byReq.has(id)) { const r = features.get(id).r; byReq.set(id, { requirement_id: id, feature: clean(r.feature), level: clean(r.level), category: clean(r.feature_category), guide: featGuide.get(id) || null, threats: threatRefs(id), citations: [] }); } return byReq.get(id); };
     const isB = id => features.has(id) && features.get(id).kind === "B";
     for (const m of t.design_era_annex_map.filter(m => m.issuer_abbr === abbr && isB(m.requirement_id))) {
       entry(m.requirement_id).citations.push({ kind: "era-text", source: srcRow(m.source_id), era: { slug: slugOf.get(eraKey(m.issuer_abbr, m.design_name, m.first_issue)), design_name: m.design_name }, field: m.field, matched_text: clean(m.matched_text), confidence: clean(m.confidence) });
@@ -327,7 +389,9 @@ function build(opts = {}) {
     }
     const security = [...byReq.values()].filter(e => e.citations.length).sort((a, b) => reqSort(a.requirement_id, b.requirement_id));
     const other = findings.filter(f => SECURITY_TOPICS.includes(f.topic) && f.status === "official-text" && !(f.annex_link && isB(f.annex_link))).map(f => f.row_id);
-    return { security, other };
+    const cited = new Set(security.map(e => e.requirement_id));
+    const expected = mandatory.filter(id => !cited.has(id)).map(guideFeature);
+    return { security, other, expected };
   }
 
   // Era slugs must be unique within an issuer, for every issuer (not only the built ones).
@@ -364,7 +428,7 @@ function build(opts = {}) {
       findings, sources: [...cited].sort().map(srcRow).filter(Boolean),
       signatures: t.issuer_signatures.filter(s => s.issuer_abbr === abbr || s.issuer === abbr || s.abbr === abbr).map(s => ({ ...s })),
       quirks: t.parser_quirks.filter(q => q.issuer_abbr === abbr).map(q => ({ card_type: clean(q.card_type), year_or_era: clean(q.year_or_era), quirk_type: clean(q.quirk_type), description: redactLocal(q.description), aamva_version_seen: clean(q.aamva_version_seen), evidence_url: safeUrl(q.evidence_url), evidence_kind: clean(q.evidence_kind), date_seen: clean(q.date_seen), grade: clean(q.grade) })),
-      security: sec.security, security_other: sec.other,
+      security: sec.security, security_other: sec.other, expected: sec.expected,
       coverage: { in_matrix: cells.length > 0, covered, not_covered_count: cells.filter(c => c.status === "not_covered").length },
       counts: countBy(findings)
     };
@@ -388,6 +452,7 @@ function build(opts = {}) {
           .map(m => ({ field: m.field, matched_text: clean(m.matched_text), requirement_id: m.requirement_id, feature: featName(m.requirement_id), confidence: clean(m.confidence), source: srcRow(m.source_id) })),
         ambiguities: t.design_era_annex_ambiguities.filter(m => m.issuer_abbr === abbr && m.design_name === e.design_name && m.first_issue === e.first_issue)
           .map(m => ({ field: m.field, text: clean(m.text), reason: clean(m.reason), candidates: clean(m.candidates) })),
+        real_id: realIdOf(e), expected: sec.expected,
         issuer_security: sec.security, security_findings: findings.filter(f => SECURITY_TOPICS.includes(f.topic))
       }, FIELDS["issuer/<abbr>/<era>.json"]);
     }
@@ -406,7 +471,9 @@ function build(opts = {}) {
       not_covered: cells.filter(c => c.status === "not_covered").map(c => c.issuer_abbr),
       not_in_matrix: kind === "B" ? issuers.map(i => i.abbr).filter(a => !inMatrix.has(a)) : [],
       era_matches: t.design_era_annex_map.filter(m => m.requirement_id === id).map(m => ({ ...eraRef(m.issuer_abbr, m.design_name, m.first_issue), design_name: m.design_name, field: m.field, matched_text: clean(m.matched_text), confidence: clean(m.confidence), source: srcRow(m.source_id) })),
-      findings: findingsAll.filter(x => x.f.annex_link === id).map(x => ({ row_id: x.f.row_id, issuer: x.issuer, status: x.f.status, claim: x.f.claim }))
+      findings: findingsAll.filter(x => x.f.annex_link === id).map(x => ({ row_id: x.f.row_id, issuer: x.issuer, status: x.f.status, claim: x.f.claim })),
+      guide: featGuide.get(id) || null,
+      threats: threatsOfFeature(id).map(tid => ({ id: tid, name: threats.get(tid).name, plain_meaning: threats.get(tid).plain_meaning }))
     }, FIELDS["feature/<requirement-id>.json"]);
   }
 
@@ -431,8 +498,21 @@ function build(opts = {}) {
   const iinMap = {}; issuers.forEach(i => { iinMap[i.iin] = { abbr: i.abbr, name: i.issuer, country: i.country }; });
   const versions = {}; t.aamva_versions.forEach(v => { versions[v.aamva_version] = { edition_name: clean(v.edition_name), edition_published: clean(v.edition_published) }; });
   put("data/scan-index.json", { schema_version: SCHEMA_VERSION, built_from: builtFrom, iins: iinMap,
-    eras: t.design_eras.map(e => ({ issuer_abbr: e.issuer_abbr, card_type: e.card_type, first_issue: clean(e.first_issue) || "", last_issue: clean(e.last_issue) || "", design_name: clean(e.design_name), slug: eraSlug(e) })),
-    versions }, FIELDS["scan-index.json"]);
+    eras: t.design_eras.map(e => ({ issuer_abbr: e.issuer_abbr, card_type: e.card_type, first_issue: clean(e.first_issue) || "", last_issue: clean(e.last_issue) || "", design_name: clean(e.design_name), slug: eraSlug(e),
+      real_id: realIdOf(e), front: splitTop(e.key_front_features), source: srcRow(clean(e.source_id)),
+      // The era notes name the source of a marking when it is not the era source (for example "Marking: S-WADOL-REALID").
+      note_sources: [...new Set(String(e.notes || "").match(/\bS-[A-Z0-9][A-Z0-9.-]*[A-Z0-9]\b/g) || [])].filter(id => sources.has(id) && id !== clean(e.source_id)).map(srcRow) })),
+    versions,
+    security: Object.fromEntries(issuers.map(i => [i.abbr, securityFor(i.abbr, findingsFor(i.abbr)).security.map(x => ({ requirement_id: x.requirement_id, sources: x.citations.map(c => c.source).filter(Boolean).filter((v, k, a) => a.findIndex(y => y.source_id === v.source_id) === k) }))]).filter(([, v]) => v.length))
+  }, FIELDS["scan-index.json"]);
+
+  // guide.json (section 19): one file for field, code, threat and feature explanations; precached with the scan view.
+  const threatList = [...threats.values()].map(th => ({ ...th,
+    // A sub-category (B.1.2) inherits the features of its Annex B column (B.1).
+    counters: bRows.filter(id => threatsOfFeature(id).includes(th.id) || (th.parent && threatsOfFeature(id).includes(th.parent))),
+    signs: bRows.filter(id => { const g = featGuide.get(id); return g && new RegExp("[(, ]" + th.id.replace(/\./g, "\\.") + "(?![.0-9])").test(g.attack_signs); })
+  }));
+  put("data/guide.json", { schema_version: SCHEMA_VERSION, built_from: builtFrom, elements, codes, threats: threatList, features: bRows.map(guideFeature), mandatory }, FIELDS["guide.json"]);
 
   // Review view (section 17.2). Capture-only assertions need reproducible_on_request = yes (16.1); no record has it.
   put("data/review.json", {
@@ -457,7 +537,7 @@ function build(opts = {}) {
     if (!fs.existsSync(f)) throw fail(`scan file missing from prototype/src: ${rel}`);
     bin.set("scan/" + rel, fs.readFileSync(f));
   }
-  const precache = JSON.stringify(["scan.js", "scan-view.js", "data/scan-index.json", ...SCAN_FILES.map(r => "scan/" + r)]).slice(1, -1);
+  const precache = JSON.stringify(["scan.js", "scan-view.js", "data/scan-index.json", "data/guide.json", ...SCAN_FILES.map(r => "scan/" + r)]).slice(1, -1);
   for (const name of fs.readdirSync(srcDir)) {
     if (!fs.statSync(path.join(srcDir, name)).isFile()) continue;
     if (name.endsWith(".png")) { bin.set(name, fs.readFileSync(path.join(srcDir, name))); continue; }
@@ -515,7 +595,8 @@ function buildBundle({ folder, bundlePath, root = path.join(__dirname, "..") }) 
 // Public CSV copies for the mirror (section 18.9 item 4, 16.4): drop capture_location and remove any notes sentence
 // that names a local path. Other columns are copied as is. Fails if a local path is left outside a URL.
 const PUBLIC_CSVS = ["issuing_bodies", "sources", "search_f_findings", "issuer_barcode_security_findings", "aamva_cds_security_features",
-  "aamva_cds_pdf417_elements", "annex_coverage_matrix", "design_era_annex_map", "design_era_annex_ambiguities", "captures", "parser_quirks"];
+  "aamva_cds_pdf417_elements", "annex_coverage_matrix", "design_era_annex_map", "design_era_annex_ambiguities", "captures", "parser_quirks",
+  "pdf417_element_guide", "pdf417_value_codes", "threat_categories", "security_feature_guide"];
 const DROP_COLUMNS = ["capture_location"];
 const csvCell = v => { const t = String(v == null ? "" : v); return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
 function exportPublicCsv({ dataDir = path.join(__dirname, "..", "data"), destDir, names = PUBLIC_CSVS } = {}) {
@@ -554,7 +635,7 @@ function buildSite({ root = path.join(__dirname, ".."), siteDir = path.join(root
   return { files: actual, bundleBytes: b.bytes };
 }
 
-module.exports = { LOCAL_PATH, isAamva, build, buildBundle, buildSite, exportPublicCsv, PUBLIC_CSVS, inlineId, SITE_PROTOTYPE_FILES, pngSquare, SCAN_FILES, redactLocal, eraSlug, annexDisplay, FIELDS, FINDING_FIELDS, STATUSES, PHASE1_ISSUERS };
+module.exports = { LOCAL_PATH, isAamva, realIdOf, splitTop, build, buildBundle, buildSite, exportPublicCsv, PUBLIC_CSVS, inlineId, SITE_PROTOTYPE_FILES, pngSquare, SCAN_FILES, redactLocal, eraSlug, annexDisplay, FIELDS, FINDING_FIELDS, STATUSES, PHASE1_ISSUERS };
 
 if (require.main === module) {
   const args = process.argv.slice(2);
