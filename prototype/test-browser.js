@@ -52,7 +52,8 @@ function startDevServer() {
   const port = srv.address().port;
   let ws, id = 0;
   const pend = {}, logs = [];
-  for (let i = 0; i < 40; i++) {
+  // Wait up to 30 s for headless Chrome's DevTools endpoint (a cold CI runner can take more than 10 s), then fail clearly.
+  for (let i = 0; i < 120; i++) {
     try {
       const t = await (await fetch("http://127.0.0.1:9333/json/list")).json();
       const pg = t.find(x => x.type === "page");
@@ -60,6 +61,7 @@ function startDevServer() {
     } catch {}
     await sleep(250);
   }
+  if (!ws) throw new Error("headless Chrome did not open its DevTools endpoint on port 9333 within 30 s (check CHROME and the sandbox flags)");
   await new Promise(r => ws.onopen = r);
   ws.onmessage = e => {
     const m = JSON.parse(e.data);
