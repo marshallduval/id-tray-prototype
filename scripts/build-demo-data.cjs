@@ -193,6 +193,14 @@ function annexDisplay(raw) {
   return { display: r, tentative: null };
 }
 
+// Public-data rules: what the build left out. Printed to stderr by the CLI; read by tests.
+const MAX_QUOTE_WORDS = 25;
+const EXCLUDED = [];
+function codeOrNull(v, list, label) {
+  const c = clean(v);
+  if (c && !/^(\d{3}|not-applicable)$/.test(c)) { list.push(`${label} "${c}" is not a three-digit code or not-applicable; not shown`); return null; }
+  return c;
+}
 function normaliseFinding(row, file, sources, reqIds, annotated) {
   const id = row.row_id || "(no row_id)";
   const raw = String(row.status || "").trim();
@@ -200,7 +208,9 @@ function normaliseFinding(row, file, sources, reqIds, annotated) {
   const sid = clean(row.source_id);
   if (sid && !sources.has(sid)) throw fail(`${file}.csv ${id}: source_id "${sid}" is not in sources.csv`);
   const withheld = isAamva(row);
-  const quote = withheld ? null : clean(row.quote);
+  let quote = withheld ? null : clean(row.quote);
+  // Public-data rules (data/README.md): a quote over 25 words is not published; the finding falls back to unconfirmed.
+  if (quote && quote.split(/\s+/).length > MAX_QUOTE_WORDS) { EXCLUDED.push(`${file}.csv ${id}: quote of ${quote.split(/\s+/).length} words withheld (limit ${MAX_QUOTE_WORDS})`); quote = null; }
   let status = raw, forced = false;
   if (raw === "official-text" && !quote && !withheld) { status = "unconfirmed"; forced = true; }
   if (raw === "official-text" && !sid) throw fail(`${file}.csv ${id}: status official-text needs a source_id`);
@@ -212,7 +222,7 @@ function normaliseFinding(row, file, sources, reqIds, annotated) {
     annex_ref: clean(row.annex_ref), annex_display: ax.display, annex_tentative: ax.tentative,
     claim: String(row.claim || "").trim(), status, status_forced: forced, quote, page: clean(row.page), url: safeUrl(row.url),
     publisher: clean(row.publisher), doc_type: clean(row.doc_type), source_type: clean(row.source_type),
-    http_status: clean(row.http_status), robots_status: clean(row.robots_status), fetched: clean(row.fetched),
+    http_status: codeOrNull(row.http_status, EXCLUDED, `${file}.csv ${id}: http_status`), robots_status: codeOrNull(row.robots_status, EXCLUDED, `${file}.csv ${id}: robots_status`), fetched: clean(row.fetched),
     sha256: clean(row.sha256), reader_count: Number.isFinite(rc) ? rc : 0, source_id: sid, notes: redactLocal(row.notes),
     annex_link: reqIds.has(clean(row.annex_ref)) ? clean(row.annex_ref) : null, annotation: annotated.get(id) || null, quote_withheld: withheld
   };
@@ -598,6 +608,12 @@ const PUBLIC_CSVS = ["issuing_bodies", "sources", "search_f_findings", "issuer_b
   "aamva_cds_pdf417_elements", "annex_coverage_matrix", "design_era_annex_map", "design_era_annex_ambiguities", "captures", "parser_quirks",
   "pdf417_element_guide", "pdf417_value_codes", "threat_categories", "security_feature_guide"];
 const DROP_COLUMNS = ["capture_location"];
+function publicQuote(r, name) {
+  const n = String(r.quote || "").trim().split(/\s+/).filter(Boolean).length;
+  if (isAamva(r)) return "";
+  if (n > MAX_QUOTE_WORDS) { EXCLUDED.push(`${name}.csv ${r.row_id || r.source_id}: quote of ${n} words withheld from the public CSV`); return ""; }
+  return r.quote;
+}
 const csvCell = v => { const t = String(v == null ? "" : v); return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
 function exportPublicCsv({ dataDir = path.join(__dirname, "..", "data"), destDir, names = PUBLIC_CSVS } = {}) {
   const out = [];
@@ -605,7 +621,7 @@ function exportPublicCsv({ dataDir = path.join(__dirname, "..", "data"), destDir
     const text = fs.readFileSync(path.join(dataDir, n + ".csv"), "utf8");
     const header = text.split(/\r?\n/)[0].split(",");
     const cols = header.filter(c => !DROP_COLUMNS.includes(c));
-    const rows = parseCsv(text).map(r => cols.map(c => (c === "notes" ? redactLocal(r[c]) || "" : c === "quote" && isAamva(r) ? "" : r[c])));
+    const rows = parseCsv(text).map(r => cols.map(c => (c === "notes" ? redactLocal(r[c]) || "" : c === "quote" ? publicQuote(r, n) : r[c])));
     rows.forEach((r, i) => r.forEach((v, j) => { if (LOCAL_PATH.test(noUrls(v))) throw fail(`${n}.csv row ${i + 2} ${cols[j]}: local path left after redaction`); }));
     fs.mkdirSync(destDir, { recursive: true });
     fs.writeFileSync(path.join(destDir, n + ".csv"), [cols, ...rows].map(r => r.map(csvCell).join(",")).join("\n") + "\n");
@@ -642,13 +658,13 @@ function buildSite({ root = path.join(__dirname, ".."), siteDir = path.join(root
   return { files: actual, bundleBytes: b.bytes };
 }
 
-module.exports = { LOCAL_PATH, isAamva, realIdOf, splitTop, build, buildBundle, buildSite, exportPublicCsv, PUBLIC_CSVS, inlineId, SITE_PROTOTYPE_FILES, pngSquare, SCAN_FILES, redactLocal, eraSlug, annexDisplay, FIELDS, FINDING_FIELDS, STATUSES, PHASE1_ISSUERS };
+module.exports = { EXCLUDED, MAX_QUOTE_WORDS, LOCAL_PATH, isAamva, realIdOf, splitTop, build, buildBundle, buildSite, exportPublicCsv, PUBLIC_CSVS, inlineId, SITE_PROTOTYPE_FILES, pngSquare, SCAN_FILES, redactLocal, eraSlug, annexDisplay, FIELDS, FINDING_FIELDS, STATUSES, PHASE1_ISSUERS };
 
 if (require.main === module) {
   const args = process.argv.slice(2);
   const get = n => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
   if (args.includes("--export-public-csv")) {
-    try { process.stdout.write(JSON.stringify(exportPublicCsv({ destDir: path.resolve(get("--export-public-csv")) })) + "\n"); process.exit(0); }
+    try { process.stdout.write(JSON.stringify(exportPublicCsv({ destDir: path.resolve(get("--export-public-csv")) })) + "\n"); EXCLUDED.forEach(m => process.stderr.write("excluded: " + m + "\n")); process.exit(0); }
     catch (e) { process.stderr.write(`build-demo-data: ${e.demoBuild ? e.message : e.stack}\n`); process.exit(1); }
   }
   if (args.includes("--icons")) {
@@ -659,7 +675,8 @@ if (require.main === module) {
   }
   try {
     const r = build({ outDir: get("--out") ? path.resolve(get("--out")) : undefined, issuers: get("--issuers") ? get("--issuers").split(",") : undefined, log: m => process.stderr.write(m + "\n") });
-    process.stdout.write(JSON.stringify({ out: path.relative(process.cwd(), r.outDir), built_from: r.builtFrom, issuers: r.issuers.length, files: r.files.length }) + "\n");
+    process.stdout.write(JSON.stringify({ out: path.relative(process.cwd(), r.outDir), built_from: r.builtFrom, issuers: r.issuers.length, files: r.files.length, excluded: EXCLUDED.length }) + "\n");
+    EXCLUDED.forEach(m => process.stderr.write("excluded: " + m + "\n"));
   } catch (e) {
     process.stderr.write(`build-demo-data: ${e.demoBuild ? e.message : e.stack}\n`);
     process.exit(1);
