@@ -1,0 +1,69 @@
+requirement_id,annex,table,ref,element_id,element_name,level,card_type,length_type,bytes,page_pdf,source_id,notes
+CDS26-D1-1,D,Table D.1,1,,Compliance Indicator,,,,1,81,S-AAMVA-CDS-2026,field definition not copied; see the standard
+CDS26-D1-2,D,Table D.1,2,,Data Element Separator,,,,1,81,S-AAMVA-CDS-2026,field definition not copied; see the standard
+CDS26-D1-3,D,Table D.1,3,,Record Separator,,,,1,81,S-AAMVA-CDS-2026,field definition not copied; see the standard
+CDS26-D1-4,D,Table D.1,4,,Segment Terminator,,,,1,81,S-AAMVA-CDS-2026,field definition not copied; see the standard
+CDS26-D1-5,D,Table D.1,5,,File Type,,,,5,81,S-AAMVA-CDS-2026,field definition not copied; see the standard
+CDS26-D1-6,D,Table D.1,6,,Issuer Identification Number (IIN),,,,6,82,S-AAMVA-CDS-2026,footnote 16 in the standard; definition not copied; see the standard
+CDS26-D1-7,D,Table D.1,7,,AAMVA Version Number,,,,2,82,S-AAMVA-CDS-2026,field definition not copied; see the standard
+CDS26-D1-8,D,Table D.1,8,,Jurisdiction Version Number,,,,2,82,S-AAMVA-CDS-2026,field definition not copied; see the standard
+CDS26-D1-9,D,Table D.1,9,,Number of Entries,,,,2,83,S-AAMVA-CDS-2026,field definition not copied; see the standard
+CDS26-D2-1,D,Table D.2,1,,Subfile Type,,,,2,83,S-AAMVA-CDS-2026,field definition not copied; see the standard
+CDS26-D2-2,D,Table D.2,2,,Offset,,,,4,83,S-AAMVA-CDS-2026,field definition not copied; see the standard
+CDS26-D2-3,D,Table D.2,3,,Length,,,,4,83,S-AAMVA-CDS-2026,field definition not copied; see the standard
+CDS26-D3-DCA,D,Table D.3,a.,DCA,Jurisdiction-specific vehicle class,mandatory,DL,V6ANS,,84,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D3-DCB,D,Table D.3,b.,DCB,Jurisdiction-specific restriction codes,mandatory,DL,V12ANS,,84,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D3-DCD,D,Table D.3,c.,DCD,Jurisdiction-specific endorsement codes,mandatory,DL,V5ANS,,84,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D3-DBA,D,Table D.3,d.,DBA,Document Expiration Date,mandatory,Both,F8N,,85,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D3-DCS,D,Table D.3,e.,DCS,Customer Family Name,mandatory,Both,V40ANS,,85,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D3-DAC,D,Table D.3,f.,DAC,Customer First Name,mandatory,Both,V40ANS,,85,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D3-DAD,D,Table D.3,g.,DAD,Customer Middle Name(s),mandatory,Both,V40ANS,,85,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D3-DBD,D,Table D.3,h.,DBD,Document Issue Date,mandatory,Both,F8N,,85,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D3-DBB,D,Table D.3,i.,DBB,Date of Birth,mandatory,Both,F8N,,85,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D3-DBC,D,Table D.3,j.,DBC,Physical Description – Sex,mandatory,Both,F1N,,85,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D3-DAY,D,Table D.3,k.,DAY,Physical Description – Eye Color,mandatory,Both,F3A,,85,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D3-DAU,D,Table D.3,l.,DAU,Physical Description – Height,mandatory,Both,F6ANS,,85,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D3-DAG,D,Table D.3,m.,DAG,Address – Street 1,mandatory,Both,V35ANS,,85,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D3-DAI,D,Table D.3,n.,DAI,Address – City,mandatory,Both,V20ANS,,85,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D3-DAJ,D,Table D.3,o.,DAJ,Address – Jurisdiction Code,mandatory,Both,F2A,,86,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D3-DAK,D,Table D.3,p.,DAK,Address – Postal Code,mandatory,Both,V9ANS,,86,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D3-DAQ,D,Table D.3,q.,DAQ,Customer ID Number,mandatory,Both,V25ANS,,86,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D3-DCF,D,Table D.3,r.,DCF,Document Discriminator,mandatory,Both,V25ANS,,86,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D3-DCG,D,Table D.3,s.,DCG,Country Identification,mandatory,Both,F3A,,86,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D3-DDE,D,Table D.3,t.,DDE,Family name truncation,mandatory,Both,F1A,,86,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D3-DDF,D,Table D.3,u.,DDF,First name truncation,mandatory,Both,F1A,,86,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D3-DDG,D,Table D.3,v.,DDG,Middle name truncation,mandatory,Both,F1A,,86,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D4-DAH,D,Table D.4,a.,DAH,Address – Street 2,optional,Both,V35ANS,,87,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D4-DAZ,D,Table D.4,b.,DAZ,Hair color,optional,Both,V12A,,87,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D4-DCI,D,Table D.4,c.,DCI,Place of birth,optional,Both,V33A,,87,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D4-DCJ,D,Table D.4,d.,DCJ,Audit information,optional,Both,V25ANS,,87,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D4-DCK,D,Table D.4,e.,DCK,Inventory control number,optional,Both,V25ANS,,87,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D4-DBN,D,Table D.4,f.,DBN,Placeholder for future Data Element.,optional,,,,87,S-AAMVA-CDS-2026,placeholder row; the standard gives no card type or length
+CDS26-D4-DBG,D,Table D.4,g.,DBG,Placeholder for future Data Element.,optional,,,,87,S-AAMVA-CDS-2026,placeholder row; the standard gives no card type or length
+CDS26-D4-DBS,D,Table D.4,h.,DBS,Placeholder for future Data Element.,optional,,,,88,S-AAMVA-CDS-2026,placeholder row; the standard gives no card type or length
+CDS26-D4-DCU,D,Table D.4,i.,DCU,Name Suffix,optional,Both,V5ANS,,88,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D4-DCE,D,Table D.4,j.,DCE,Physical Description – Weight Range,optional,Both,F1N,,88,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D4-DCL,D,Table D.4,k.,DCL,Placeholder for future data element.,optional,Both,V3A,,88,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D4-DCM,D,Table D.4,l.,DCM,Standard vehicle classification,optional,DL,F4AN,,88,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D4-DCN,D,Table D.4,m.,DCN,Standard endorsement code,optional,DL,F5AN,,89,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D4-DCO,D,Table D.4,n.,DCO,Standard restriction code,optional,DL,F12AN,,89,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D4-DCP,D,Table D.4,o.,DCP,Jurisdiction-specific vehicle classification description,optional,DL,V50ANS,,89,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D4-DCQ,D,Table D.4,p.,DCQ,Jurisdiction-specific endorsement code description,optional,DL,V50ANS,,89,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D4-DCR,D,Table D.4,q.,DCR,Jurisdiction-specific restriction code description,optional,DL,V50ANS,,89,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D4-DDA,D,Table D.4,r.,DDA,Compliance Type,optional,Both,F1A,,89,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D4-DDB,D,Table D.4,s.,DDB,Card Revision Date,optional,Both,F8N,,89,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D4-DDC,D,Table D.4,t.,DDC,Placeholder for future data element.,optional,,,,89,S-AAMVA-CDS-2026,placeholder row; the standard gives no card type or length
+CDS26-D4-DDD,D,Table D.4,u.,DDD,Limited Duration Document Indicator,optional,Both,F1N,,89,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D4-DAW,D,Table D.4,v.,DAW,Weight (pounds),optional,Both,F3N,,90,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D4-DAX,D,Table D.4,w.,DAX,Weight (kilograms),optional,Both,F3N,,90,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D4-DDH,D,Table D.4,x.,DDH,Under 18 Until,optional,Both,F8N,,90,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D4-DDI,D,Table D.4,y.,DDI,Under 19 Until,optional,Both,F8N,,90,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D4-DDJ,D,Table D.4,z.,DDJ,Under 21 Until,optional,Both,F8N,,90,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D4-DDK,D,Table D.4,a.a.,DDK,Organ Donor Indicator,optional,Both,F1N,,90,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D4-DDL,D,Table D.4,a.b.,DDL,Veteran Indicator,optional,Both,F1N,,90,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D4-DDM,D,Table D.4,a.c.,DDM,CDL Indicator,optional,DL,F1N,,90,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D4-DDN,D,Table D.4,a.d,DDN,Non-Domiciled Indicator,optional,DL,F1N,,90,S-AAMVA-CDS-2026,definition not copied; see the standard; continues on PDF page 91
+CDS26-D4-DDO,D,Table D.4,a.e.,DDO,Enhanced Credential Indicator,optional,Both,F1N,,91,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D4-DDP,D,Table D.4,a.f.,DDP,Permit Indicator,optional,DL,F1N,,91,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D4-SIG,D,Table D.4,a.g,SIG,Digital Signature,optional,Both,F80,,91,S-AAMVA-CDS-2026,definition not copied; see the standard
+CDS26-D4-SCV,D,Table D.4,a.h,SCV,Signature Coverage,optional,Both,V ANS,,91,S-AAMVA-CDS-2026,"length/type printed as ""V ANS"" with no number (unreadable: length); the standard says SCV is optional if the signature signs all elements, mandatory if it does not"

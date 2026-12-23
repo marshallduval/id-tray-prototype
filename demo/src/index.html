@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="built-from" content="__BUILT_FROM__">
+<meta name="theme-color" content="#1d3557">
+<title>ID design data</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><a class="brand" href="#/">ID design data</a><a class="nav" href="#/scan">Scan</a></header>
+<aside id="update" class="update" hidden aria-label="Data update" role="status"><span>Data updated.</span> <button type="button" id="reload" class="button">Reload</button></aside>
+<aside id="legend" aria-label="Status legend"></aside>
+<main id="main"><p>Loading.</p></main>
+<div id="live" class="sr" aria-live="polite"></div>
+<footer id="footer"></footer>
+<noscript><p class="noscript">This page needs JavaScript. The data is in the CSV files on the public repository: <a href="https://github.com/marshallduval/id-tray-prototype/tree/main/data">data folder</a>.</p></noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>
