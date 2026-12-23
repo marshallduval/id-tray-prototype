@@ -124,7 +124,15 @@ function fieldItem(e, guide) {
     ? `<p>${esc(g.what_it_is)}</p><p><strong>How to read it:</strong> ${esc(g.how_to_read)}</p>${g.card_face && g.card_face !== "None." ? `<p><strong>On the card:</strong> ${esc(g.card_face)}</p>` : ""}${g.real_id_role ? `<p><strong>REAL ID:</strong> ${esc(g.real_id_role)}</p>` : ""}${g.mismatch_threats.length ? `<p class="muted">If the card disagrees: ${threatLinks(g.mismatch_threats, guide)}.</p>` : ""}<p class="muted">In editions: ${esc(g.editions)}. <a href="#/element/${esc(e.id)}">More about ${esc(e.id)}</a>.<span class="explain"> Our explanation.</span></p>`
     : e.z ? `<p>Fields starting with Z are defined by the issuer, not by AAMVA. Their meaning is not in the standard. Known quirks are on the issuer page under "Jurisdiction-specific fields".</p>`
     : `<p>This id is not in the AAMVA element tables we hold.</p>`;
-  return `<li><details><summary><span class="fname">${esc(name)}</span> <code>${esc(e.id)}</code><span class="fval">${esc(e.value)}</span>${e.reads ? `<span class="freads">${esc(e.reads)}</span>` : ""}</summary>${body}</details></li>`;
+  return `<li><details><summary><span class="fname">${esc(name)}</span> <code>${esc(e.id)}</code>${evPair(e)}</summary>${body}</details></li>`;
+}
+
+// Evidence levels (project/EVIDENCE_LEVELS_UI_2026-12.md): level 1 is the exact barcode text, level 2 is our reading of it.
+// Level 1 is always shown. Level 2 appears only when we have a reading, and never replaces level 1.
+function evPair(e) {
+  const raw = `<span class="ev ev-raw"><span class="ev-label">In the barcode</span><span class="ev-val">${esc(e.value)}</span></span>`;
+  const read = e.reads ? `<span class="ev ev-read"><span class="ev-label">We read this as</span><span class="ev-val">${esc(e.reads)}</span></span>` : "";
+  return `<span class="ev-pair">${raw}${read}</span>`;
 }
 
 const KEY_FIELDS = ["DCS", "DAC", "DBB", "DBD", "DBA", "DAQ"];
@@ -147,11 +155,12 @@ export function renderScanResult(a, idx, guide) {
   const marks = eb.era ? marksFor(eb.era, a) : [];
   const look = marks.length ? `<p>Look for: <strong>${marks.map(esc).join("; ")}</strong></p>` : "";
   const key = a.elements.filter(e => KEY_FIELDS.includes(e.id)).sort((x, y) => KEY_FIELDS.indexOf(x.id) - KEY_FIELDS.indexOf(y.id));
-  const keyHtml = key.length ? `<dl class="key-fields">${key.map(e => `<div><dt>${esc(e.guide ? e.guide.plain_name : e.id)}</dt><dd>${esc(e.reads && /^\d{4}-/.test(e.reads) ? e.reads.slice(0, 10) : e.value)}</dd></div>`).join("")}</dl>` : "";
+  const keyHtml = key.length ? `<dl class="key-fields">${key.map(e => `<div><dt>${esc(e.guide ? e.guide.plain_name : e.id)}</dt><dd>${evPair(e)}</dd></div>`).join("")}</dl>` : "";
+  const legend = `<p class="ev-legend"><span class="ev ev-raw"><span class="ev-label">In the barcode</span> exact text</span> <span class="ev ev-read"><span class="ev-label">We read this as</span> our plain reading</span></p>`;
   const checks = eb.era ? checksBlock(eb.era, a, idx, guide) : "";
   const z = a.zIds.length ? `<p>Issuer-defined fields: ${a.zIds.map(esc).join(", ")}.</p>` : "";
   return `<section aria-labelledby="h-res" class="result-summary"><div class="result-head"><h2 id="h-res" tabindex="-1">Result</h2>${again}</div>
-${issuerLine}${eb.html}${declared}${look}${keyHtml}
+${issuerLine}${eb.html}${declared}${look}${legend}${keyHtml}
 ${a.repaired ? `<p class="muted">Field separators were missing and were repaired. Check the values.</p>` : ""}
 <p class="muted">Decoded on this device; nothing is sent or stored.<span class="explain"> This shows what the barcode holds and what to compare on the card. It does not say a card is real.</span></p></section>
 ${checks}
