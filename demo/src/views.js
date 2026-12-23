@@ -20,6 +20,14 @@ const link = (u, text) => { const h = safeHref(u); return h ? `<a href="${h}" re
 const issuerHref = abbr => `#/issuer/${esc(String(abbr).toLowerCase())}`;
 const eraHref = (abbr, slug) => `${issuerHref(abbr)}/${esc(slug)}`;
 export const sourceLink = id => id ? `<a href="#/source/${esc(id)}">${esc(id)}</a>` : '<span class="muted">no source on file</span>';
+// One citation line: title, publisher, date seen, link to the original, link to the source record (18.11 item 3).
+export function cite(src, extra) {
+  if (!src) return `<span class="cite muted">No source on file.</span>`;
+  const lead = src.type === "lead" ? `${statusBadge("lead")} ` : "";
+  const parts = [`${lead}<span class="cite-title">${esc(src.title || src.source_id)}</span>`, esc(src.publisher || "publisher unknown"), `seen ${esc(src.date_seen || "date not recorded")}`];
+  if (extra) parts.push(esc(extra));
+  return `<span class="cite">${parts.join(". ")}. ${src.url ? link(src.url, "Original") + " " : ""}<a href="#/source/${esc(src.source_id)}">Record ${esc(src.source_id)}</a></span>`;
+}
 export const featureLink = id => `<a href="#/feature/${esc(id)}">${esc(id)}</a>`;
 // A findings "issuer" value may hold several codes ("NY NC VA WI") or a non-issuer marker (ALL, AAMVA, *).
 const issuerRefs = (v, known) => String(v || "").split(/\s+/).filter(Boolean).map(a => (known ? known(a) : /^[A-Z]{2}$|^MX-[A-Z]{3}$/.test(a)) ? `<a href="${issuerHref(a)}">${esc(a)}</a>` : esc(a)).join(" ");
@@ -92,7 +100,7 @@ export function renderList(index, state = {}) {
 
 export function renderListResults(rows, total) {
   const items = rows.map(i => {
-    const head = `<span class="row-title">${esc(i.name)} (${esc(i.abbr)})</span><span class="row-meta">${esc(i.country)}, IIN ${esc(i.iin)}</span><span class="row-meta">${esc(i.era_count)} ${i.era_count === 1 ? "era" : "eras"} on file</span><span class="row-counts">${countsLine(i.counts)}</span>`;
+    const head = `<span class="row-title">${esc(i.name)} (${esc(i.abbr)})</span><span class="row-meta">${esc(i.country)}, IIN ${esc(i.iin)}</span><span class="row-meta">${esc(i.era_count)} design ${i.era_count === 1 ? "era" : "eras"}, ${esc(i.security_count || 0)} cited security ${i.security_count === 1 ? "feature" : "features"}</span><span class="row-counts">${countsLine(i.counts)}</span>`;
     return i.page
       ? `<li><a class="row" href="#/issuer/${esc(i.abbr.toLowerCase())}">${head}</a></li>`
       : `<li><div class="row row-static">${head}<span class="row-meta">Page not built yet</span></div></li>`;
@@ -105,8 +113,24 @@ function annexLine(f) {
   return `Annex: ${f.annex_link ? featureLink(f.annex_link) : esc(f.annex_display)}`;
 }
 
+const KIND_LABEL = { "era-text": "Named in the design era description", finding: "Official text", coverage: "Evidence row" };
+export function renderSecurity(list, abbr, findingsById = {}) {
+  if (!list.length) return `<p class="muted">No security feature with a citation on file.</p>`;
+  return `<ul class="plain">${list.map(e => `<li class="finding"><h3>${esc(e.feature || e.requirement_id)}</h3>
+<p class="muted">AAMVA CDS 2026 ${featureLink(e.requirement_id)}, ${esc(e.level || "level not recorded")}${e.category ? `, ${esc(String(e.category).replace(/_/g, " "))}` : ""}</p>
+<ul class="cites">${e.citations.map(c => {
+    const f = c.row_id ? findingsById[c.row_id] : null;
+    const what = c.kind === "era-text"
+      ? `${KIND_LABEL[c.kind]} <a href="${eraHref(abbr, c.era.slug)}">${esc(c.era.design_name)}</a>: "${esc(c.matched_text)}" <span class="muted">(${esc(c.confidence)} text match)</span>`
+      : c.kind === "finding" ? `${statusBadge(c.status)} <span class="fid">${esc(c.row_id)}</span> ${esc(c.claim)}${f && f.quote ? `<blockquote>${esc(f.quote)}</blockquote>` : ""}`
+      : KIND_LABEL.coverage;
+    return `<li><p>${what}</p><p>${cite(c.source, c.page ? "page " + c.page : null)}</p></li>`;
+  }).join("")}</ul></li>`).join("")}</ul>`;
+}
+
 export function renderFinding(f) {
-  const quote = f.quote ? `<blockquote>${esc(f.quote)}</blockquote>` : `<p class="muted">No quote on file.</p>`;
+  const quote = f.quote ? `<blockquote>${esc(f.quote)}</blockquote>`
+    : f.quote_withheld ? `<p class="muted">Quote from the AAMVA standard not reproduced. See the page and source cited.</p>` : `<p class="muted">No quote on file.</p>`;
   const forced = f.status_forced ? `<p class="muted">Shown as unconfirmed because no quote is on file.</p>` : "";
   const where = [f.page ? `Page ${esc(f.page)}` : "Page not recorded", f.url ? link(f.url, "Original") : "No URL on file"].join(". ");
   const lead = f.status === "lead" ? `<p class="banner">Pointer only. Not evidence.</p>` : "";
@@ -138,10 +162,15 @@ export function renderIssuer(d) {
 <dt>Official source</dt><dd>${b.official_source_url ? link(b.official_source_url, "Open") : '<span class="muted">none on file</span>'}</dd></dl>` : `<p class="muted">No issuing body row on file.</p>`;
   const eras = d.eras.length ? `<ol class="rows">${d.eras.map(e => `<li><a class="row" href="#/issuer/${esc(d.issuer.abbr.toLowerCase())}/${esc(e.slug)}"><span class="row-title">${esc(e.design_name || "unnamed design")}</span><span class="row-meta">${esc(cardLabel(e.card_type))}, ${esc(eraWhen(e))}</span><span class="row-meta">Grade: ${esc(e.grade || "not recorded")}</span></a></li>`).join("")}</ol>` : `<p class="muted">No design eras on file for this issuer.</p>`;
   const group = s => d.findings.filter(f => f.status === s);
-  const evidence = group("official-text").map(renderFinding).join("") || `<p class="muted">None on file.</p>`;
+  const byId = Object.fromEntries(d.findings.map(f => [f.row_id, f]));
+  const secTopics = new Set(["security-feature", "inspection-level", "signature", "digital-signature"]);
+  const citedIds = new Set(d.security.flatMap(e => e.citations.filter(c => c.row_id).map(c => c.row_id)));
+  const otherSec = d.security_other.map(id => byId[id]).filter(Boolean).map(renderFinding).join("") || `<p class="muted">None on file.</p>`;
+  const nonSec = group("official-text").filter(f => !secTopics.has(f.topic) && !citedIds.has(f.row_id));
+  const evidence = nonSec.map(renderFinding).join("") || `<p class="muted">None on file.</p>`;
   const unknown = d.findings.filter(f => f.status === "unconfirmed" || f.status === "nothing-found").map(renderFinding).join("") || `<p class="muted">None on file.</p>`;
   const leads = group("lead").map(renderFinding).join("") || `<p class="muted">None on file.</p>`;
-  const sources = d.sources.length ? `<ul class="plain">${d.sources.map(s => `<li>${s.type === "lead" ? '<span class="status status-lead"><span class="sym sym-lead" aria-hidden="true"></span>lead</span> ' : ""}<strong>${sourceLink(s.source_id)}</strong>: ${esc(s.title)}<br><span class="muted">${esc(s.publisher || "publisher unknown")}, ${esc(s.type || "type unknown")}${s.url ? ", " : ""}</span>${s.url ? link(s.url, "Open") : ""}</li>`).join("")}</ul>` : `<p class="muted">None on file.</p>`;
+  const sources = d.sources.length ? `<ul class="plain">${d.sources.map(s => `<li>${cite(s)}</li>`).join("")}</ul>` : `<p class="muted">None on file.</p>`;
   const cv = d.coverage;
   const coverage = !cv.in_matrix ? `<p class="muted">Not in the coverage matrix.</p>`
     : `<p>${esc(cv.covered.length)} Annex B ${cv.covered.length === 1 ? "row has" : "rows have"} an evidence row on file. ${esc(cv.not_covered_count)} ${cv.not_covered_count === 1 ? "row has" : "rows have"} none on file. None on file does not mean the feature is absent.</p>`
@@ -150,30 +179,34 @@ export function renderIssuer(d) {
     + (d.quirks.length ? `<h3>Barcode parser quirks (${d.quirks.length})</h3><ul class="plain">${d.quirks.map(q => `<li class="finding"><p><strong>${esc(q.quirk_type || "quirk")}</strong>${q.card_type ? `, ${esc(q.card_type)}` : ""}${q.year_or_era ? `, ${esc(q.year_or_era)}` : ""}</p><p>${esc(q.description || "")}</p><p class="muted">AAMVA version seen: ${esc(q.aamva_version_seen || "not recorded")}. Grade: ${esc(q.grade || "not recorded")}. Seen ${esc(q.date_seen || "date not recorded")}.</p><p>${q.evidence_url ? link(q.evidence_url, `Evidence (${q.evidence_kind || "link"})`) : '<span class="muted">no evidence link</span>'}</p></li>`).join("")}</ul>` : `<p class="muted">No barcode parser quirks on file.</p>`);
   return `<p><a href="#/">Back to all issuers</a></p><h1 id="view-heading" tabindex="-1">${esc(d.issuer.name)} (${esc(d.issuer.abbr)})</h1>
 <p>${esc(d.issuer.country)}, IIN ${esc(d.issuer.iin)}</p><p class="row-counts">${countsLine(d.counts)}</p>
+<section aria-labelledby="h-eras"><h2 id="h-eras">Design eras, oldest first (${d.eras.length})</h2>${eras}</section>
+<section aria-labelledby="h-sec"><h2 id="h-sec">Security features (${d.security.length})</h2><p class="muted">Grouped by AAMVA CDS 2026 Annex B row. Each line is a citation. A feature not listed has no citation on file; that does not mean the card lacks it.</p>${renderSecurity(d.security, d.issuer.abbr, byId)}
+<h3>Other security findings (${d.security_other.length})</h3>${otherSec}</section>
+<section aria-labelledby="h-ev"><h2 id="h-ev">Other findings with official text (${nonSec.length})</h2>${evidence}</section>
 <section aria-labelledby="h-body"><h2 id="h-body">Issuing body</h2>${body}</section>
-<section aria-labelledby="h-eras"><h2 id="h-eras">Design eras, oldest first</h2>${eras}</section>
-<section aria-labelledby="h-ev"><h2 id="h-ev">Findings with official text (${group("official-text").length})</h2>${evidence}</section>
 <section aria-labelledby="h-nk"><h2 id="h-nk">Not known (${d.findings.filter(f => f.status === "unconfirmed" || f.status === "nothing-found").length})</h2>${unknown}</section>
 <section aria-labelledby="h-lead"><h2 id="h-lead">Leads (${group("lead").length})</h2>${leads}</section>
-<section aria-labelledby="h-cov"><h2 id="h-cov">Annex B coverage</h2>${coverage}</section>
+<section aria-labelledby="h-cov"><h2 id="h-cov">Annex B coverage summary</h2>${coverage}</section>
 <section aria-labelledby="h-js"><h2 id="h-js">Jurisdiction-specific fields</h2>${sig}</section>
 <section aria-labelledby="h-src"><h2 id="h-src">Sources cited</h2>${sources}</section>`;
 }
 
 export function renderEra(d) {
   const e = d.era, abbr = d.issuer.abbr.toLowerCase();
-  const feats = d.features.length ? d.features.map(f => `<li class="finding">${statusBadge(f.status)}<p class="claim"><span class="muted">${esc(f.label)}:</span> ${esc(f.value)}</p><p class="muted">No quote on file.</p><p>Source: ${sourceLink(f.source_id)}, grade ${esc(f.grade || "not recorded")}</p></li>`).join("") : "";
-  const am = d.annex_matches.length ? `<ul class="plain">${d.annex_matches.map(m => `<li class="finding"><p>${featureLink(m.requirement_id)} ${esc(m.feature || "")}</p><p><span class="muted">Matched text in ${esc(m.field)}:</span> "${esc(m.matched_text)}"</p><p class="muted">${esc(m.confidence)} text match. A text match is not evidence; the feature line stays unconfirmed.</p></li>`).join("")}</ul>` : `<p class="muted">No era text matched an Annex row.</p>`;
+  const feats = d.features.length ? d.features.map(f => `<li class="finding">${statusBadge(f.status)}<p class="claim"><span class="muted">${esc(f.label)}:</span> ${esc(f.value)}</p><p class="muted">No quote on file.</p><p>${cite(d.source && d.source.source_id === f.source_id ? d.source : null, "grade " + (f.grade || "not recorded"))}</p></li>`).join("") : "";
+  const am = d.annex_matches.length ? `<ul class="plain">${d.annex_matches.map(m => `<li class="finding"><h3>${esc(m.feature || m.requirement_id)}</h3><p class="muted">AAMVA CDS 2026 ${featureLink(m.requirement_id)}</p><p><span class="muted">Named in ${esc(m.field.replace(/_/g, " "))}:</span> "${esc(m.matched_text)}" <span class="muted">(${esc(m.confidence)} text match)</span></p><p>${cite(m.source)}</p></li>`).join("")}</ul>` : `<p class="muted">No security feature named in this era's description.</p>`;
+  const secById = Object.fromEntries(d.security_findings.map(f => [f.row_id, f]));
   const amb = d.ambiguities.map(a => `<li class="finding">${statusBadge("unconfirmed")}<p><span class="muted">${esc(a.field)}:</span> "${esc(a.text)}"</p><p class="muted">Not mapped: ${esc(a.reason)}${a.candidates ? `. Candidates: ${esc(a.candidates)}` : ""}.</p></li>`).join("");
   const nk = d.issuer_not_known.map(renderFinding).join("") || `<p class="muted">No issuer-level rows with this status.</p>`;
   const notRec = d.not_recorded.length ? `<p>Era fields not recorded: ${d.not_recorded.map(esc).join(", ")}.</p>` : "";
-  const src = d.source ? `<p>${sourceLink(d.source.source_id)}: ${esc(d.source.title)}<br><span class="muted">${esc(d.source.publisher || "publisher unknown")}, ${esc(d.source.type || "type unknown")}</span> ${d.source.url ? link(d.source.url, "Open") : ""}</p>` : `<p class="muted">No source row on file.</p>`;
+  const src = d.source ? `<p>${cite(d.source)}</p>` : `<p class="muted">No source row on file.</p>`;
   const total = Object.values(d.issuer_counts).reduce((a, b) => a + b, 0);
   return `<p><a href="#/issuer/${esc(abbr)}">Back to ${esc(d.issuer.name)}</a></p><h1 id="view-heading" tabindex="-1">${esc(e.design_name || "Unnamed design")}</h1>
 <p>${esc(cardLabel(e.card_type))}, issued ${esc(eraWhen(e))}.</p><p>Grade: ${esc(e.grade || "not recorded")}. Maximum validity: ${orNot(e.max_validity_years, "not recorded")}${e.max_validity_years ? " years" : ""}.</p>
 <section aria-labelledby="h-front"><h2 id="h-front">Front</h2>${feats ? `<ul class="plain">${feats}</ul>` : `<p class="muted">Not recorded for this era.</p>`}</section>
+<section aria-labelledby="h-am"><h2 id="h-am">Security features in this design era (${d.annex_matches.length})</h2>${am}</section>
+<section aria-labelledby="h-isec"><h2 id="h-isec">Security features cited for ${esc(d.issuer.name)} (${d.issuer_security.length})</h2><p class="muted">Not tied to an era in the data, so they may not apply to this design.</p>${renderSecurity(d.issuer_security, d.issuer.abbr, secById)}</section>
 <section aria-labelledby="h-back"><h2 id="h-back">Back and barcode</h2><p class="muted">Not recorded for this era. Barcode findings are issuer-level.</p></section>
-<section aria-labelledby="h-am"><h2 id="h-am">Annex rows matched in era text</h2>${am}</section>
 <section aria-labelledby="h-src"><h2 id="h-src">Source for this era</h2>${src}${d.notes ? `<p><span class="muted">Research note:</span> ${esc(d.notes)}</p>` : ""}</section>
 <section aria-labelledby="h-il"><h2 id="h-il">Issuer-level findings</h2><p class="muted">Not tied to an era in the data.</p><p class="row-counts">${countsLine(d.issuer_counts)}</p><p><a href="#/issuer/${esc(abbr)}">Open all ${esc(total)} on the issuer view</a></p></section>
 <section aria-labelledby="h-nk"><h2 id="h-nk">Not known</h2>${notRec}${amb ? `<h3>Era text not mapped to an Annex row (${d.ambiguities.length})</h3><ul class="plain">${amb}</ul>` : ""}${nk}</section>`;
@@ -196,8 +229,8 @@ export function renderFeature(d) {
   const f = d.feature, name = d.kind === "B" ? f.feature : f.element_name;
   const rows = (d.kind === "B" ? FEATURE_FIELDS_B : FEATURE_FIELDS_D).map(([k, l]) => `<dt>${esc(l)}</dt><dd>${orNot(f[k], "not recorded")}</dd>`).join("");
   const codes = list => list.length ? list.map(a => `<a href="${issuerHref(a)}">${esc(a)}</a>`).join(", ") : '<span class="muted">none</span>';
-  const covered = d.covered.length ? `<ul class="plain">${d.covered.map(c => `<li><a href="${issuerHref(c.abbr)}">${esc(c.name)} (${esc(c.abbr)})</a>: ${esc(c.evidence_rows)} evidence ${c.evidence_rows === 1 ? "row" : "rows"}<br><span class="muted">Sources:</span> ${c.source_ids.map(sourceLink).join(", ")}</li>`).join("")}</ul>` : `<p class="muted">No issuer has an evidence row for this feature.</p>`;
-  const matches = d.era_matches.length ? `<ul class="plain">${d.era_matches.map(m => `<li><a href="${eraHref(m.abbr, m.slug)}">${esc(m.abbr)}: ${esc(m.design_name)}</a><br><span class="muted">${esc(m.confidence)} match on</span> "${esc(m.matched_text)}"</li>`).join("")}</ul>` : `<p class="muted">None.</p>`;
+  const covered = d.covered.length ? `<ul class="plain">${d.covered.map(c => `<li class="finding"><p><a href="${issuerHref(c.abbr)}">${esc(c.name)} (${esc(c.abbr)})</a>: ${esc(c.evidence_rows)} evidence ${c.evidence_rows === 1 ? "row" : "rows"}</p><ul class="cites">${c.sources.map(x => `<li>${cite(x)}</li>`).join("")}</ul></li>`).join("")}</ul>` : `<p class="muted">No issuer has an evidence row for this feature.</p>`;
+  const matches = d.era_matches.length ? `<ul class="plain">${d.era_matches.map(m => `<li class="finding"><p><a href="${eraHref(m.abbr, m.slug)}">${esc(m.abbr)}: ${esc(m.design_name)}</a></p><p>"${esc(m.matched_text)}" <span class="muted">(${esc(m.confidence)} text match)</span></p><p>${cite(m.source)}</p></li>`).join("")}</ul>` : `<p class="muted">None.</p>`;
   const finds = d.findings.length ? `<ul class="plain">${d.findings.map(x => `<li>${statusBadge(x.status)} ${issuerRefs(x.issuer)} <span class="fid">${esc(x.row_id)}</span>: ${esc(x.claim)}</li>`).join("")}</ul>` : `<p class="muted">None.</p>`;
   const matrix = d.matrix_applies
     ? `<section aria-labelledby="h-cv"><h2 id="h-cv">Issuers with evidence (${d.covered.length})</h2>${covered}</section>

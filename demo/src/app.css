@@ -75,3 +75,9 @@ caption { text-align:left; font-weight:600; padding:.25rem 0; }
 th, td { border:1px solid var(--line); padding:.35rem .5rem; text-align:left; vertical-align:top; }
 tbody th { white-space:nowrap; }
 label.button:focus-within { outline:3px solid #b35900; outline-offset:2px; }
+
+.cites { list-style:none; padding:0; margin:.25rem 0 0; }
+.cites > li { border-top:1px solid var(--line); padding:.35rem 0; }
+.cite { font-size:.9rem; }
+.cite-title { font-style:italic; }
+main .cite a { display:inline-flex; align-items:center; min-height:44px; }

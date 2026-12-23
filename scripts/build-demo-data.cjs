@@ -22,6 +22,13 @@ const SCAN_FILES = ["js/core/aamva-parser.js", "js/core/eras.js", "js/core/sampl
   "js/decode/image-rotate.js", "js/media/camera.js", "js/media/photo.js", "vendor/zx.js", "assets/decoder.wasm"];
 const ANNOTATIONS = "project/provenance-review/annotations.jsonld";
 const ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/;
+// Local paths never shown (section 16.4, 18.11 item 5): capture folders, local receipts, local source copies, absolute paths.
+const LOCAL_PATH = /captures[\\/]|receipts[\\/]local|(?:^|[\s("'])sources[\\/]|[A-Za-z]:\\|\/(?:home|Users|projects|root|tmp)\//i;
+const noUrls = t => String(t).replace(/https?:\/\/[^\s"'<>,]+/g, "");
+// No AAMVA quotes in public output (18.11 item 1).
+const isAamva = row => /^aamva$/i.test(String(row.publisher || "").trim()) || /^S-AAMVA/.test(String(row.source_id || "").trim());
+// Finding topics shown under "Security features" (18.11 item 2).
+const SECURITY_TOPICS = ["security-feature", "inspection-level", "signature", "digital-signature"];
 
 // One field list, two outputs: the emitted JSON is checked against it and schema.md is printed from it.
 const FIELDS = {
@@ -36,7 +43,8 @@ const FIELDS = {
     ["issuers[].iin", "string", "issuers.csv iin", false, "Issuer identification number."],
     ["issuers[].era_count", "integer", "design_eras.csv", false, "Rows for this issuer."],
     ["issuers[].counts", "object", "both findings files", false, "Findings per status. Never summed or scored."],
-    ["issuers[].page", "boolean", "build", false, "True when an issuer view is built for this issuer."]
+    ["issuers[].page", "boolean", "build", false, "True when an issuer view is built for this issuer."],
+    ["issuers[].security_count", "integer", "security grouping", false, "Annex B security features with at least one citation."]
   ],
   "feature/<requirement-id>.json": [
     ["schema_version", "integer", "build", false, ""],
@@ -83,6 +91,8 @@ const FIELDS = {
     ["signatures", "array", "issuer_signatures.csv", false, "Jurisdiction signature rows for this issuer. Often empty."],
     ["quirks", "array", "parser_quirks.csv", false, "Barcode parser quirks: card_type, year_or_era, quirk_type, description, aamva_version_seen, evidence_url, evidence_kind, date_seen, grade."],
     ["coverage", "object", "annex_coverage_matrix.csv", false, "in_matrix, covered (requirement_id, feature, level, source_ids), not_covered_count."],
+    ["security", "array", "matrix, era map, findings", false, "Security features by Annex B row: requirement_id, feature, level, category, citations (kind coverage, era-text, or official-text finding, with the full source row)."],
+    ["security_other", "array", "findings", false, "Row ids of official-text security findings that name no Annex B row."],
     ["counts", "object", "findings", false, "Findings per status."]
   ],
   "issuer/<abbr>/<era>.json": [
@@ -97,7 +107,9 @@ const FIELDS = {
     ["issuer_counts", "object", "findings", false, "Issuer-level findings per status (not tied to an era in the data)."],
     ["issuer_not_known", "array", "findings", false, "Issuer-level findings with status unconfirmed or nothing-found."],
     ["annex_matches", "array", "design_era_annex_map.csv", false, "Text matches: field, matched_text, requirement_id, feature, confidence. A text match is not evidence status."],
-    ["ambiguities", "array", "design_era_annex_ambiguities.csv", false, "Era text the classifier could not map: field, text, reason, candidates."]
+    ["ambiguities", "array", "design_era_annex_ambiguities.csv", false, "Era text the classifier could not map: field, text, reason, candidates."],
+    ["issuer_security", "array", "security grouping", false, "The issuer's security features with citations (same shape as issuer security), not tied to an era in the data."],
+    ["security_findings", "array", "findings", false, "The issuer's security findings in full (finding objects), referenced by issuer_security citations."]
   ],
   "build-info.json": [
     ["schema_version", "integer", "build", false, ""],
@@ -136,6 +148,7 @@ const FINDING_FIELDS = [
   ["source_id", "string|null", "source_id", true, "Null for a finding with no source."],
   ["annex_link", "string|null", "annex_ref", true, "Requirement id when annex_ref equals one exactly; otherwise null (no mapping is guessed)."],
   ["annotation", "string|null", ANNOTATIONS, true, "Annotation id when one names this row; null shows 'no annotation on file'."],
+  ["quote_withheld", "boolean", "build", false, "True for AAMVA sources: the quote is on file but not reproduced (section 18.11). Status is kept."],
   ["notes", "string|null", "notes", true, "Local capture paths removed."]
 ];
 
@@ -147,7 +160,7 @@ const slugPart = s => String(s).toLowerCase().replace(/[^a-z0-9_-]+/g, "-").repl
 function redactLocal(text) {
   const s = clean(text);
   if (!s) return null;
-  const kept = s.split(/(?<=[.;!?])\s+/).filter(x => !/captures[\\/]|receipts[\\/]local|[A-Za-z]:\\|\/(?:home|projects|tmp|Users)\//i.test(x));
+  const kept = s.split(/(?<=[.;!?])\s+/).filter(x => !LOCAL_PATH.test(noUrls(x)));
   return kept.length ? kept.join(" ") : null;
 }
 const safeUrl = u => { const s = clean(u); return s && /^https?:\/\//i.test(s) ? s : null; };
@@ -171,9 +184,10 @@ function normaliseFinding(row, file, sources, reqIds, annotated) {
   if (!STATUSES.includes(raw)) throw fail(`${file}.csv ${id}: status "${raw}" is not one of ${STATUSES.join(", ")}`);
   const sid = clean(row.source_id);
   if (sid && !sources.has(sid)) throw fail(`${file}.csv ${id}: source_id "${sid}" is not in sources.csv`);
-  const quote = clean(row.quote);
+  const withheld = isAamva(row);
+  const quote = withheld ? null : clean(row.quote);
   let status = raw, forced = false;
-  if (raw === "official-text" && !quote) { status = "unconfirmed"; forced = true; }
+  if (raw === "official-text" && !quote && !withheld) { status = "unconfirmed"; forced = true; }
   if (raw === "official-text" && !sid) throw fail(`${file}.csv ${id}: status official-text needs a source_id`);
   if (raw === "official-text" && sources.get(sid).type === "lead") throw fail(`${file}.csv ${id}: official-text rests on a lead source (${sid}); leads are never evidence`);
   const ax = annexDisplay(row.annex_ref);
@@ -185,7 +199,7 @@ function normaliseFinding(row, file, sources, reqIds, annotated) {
     publisher: clean(row.publisher), doc_type: clean(row.doc_type), source_type: clean(row.source_type),
     http_status: clean(row.http_status), robots_status: clean(row.robots_status), fetched: clean(row.fetched),
     sha256: clean(row.sha256), reader_count: Number.isFinite(rc) ? rc : 0, source_id: sid, notes: redactLocal(row.notes),
-    annex_link: reqIds.has(clean(row.annex_ref)) ? clean(row.annex_ref) : null, annotation: annotated.get(id) || null
+    annex_link: reqIds.has(clean(row.annex_ref)) ? clean(row.annex_ref) : null, annotation: annotated.get(id) || null, quote_withheld: withheld
   };
 }
 
@@ -292,6 +306,29 @@ function build(opts = {}) {
   const slugOf = new Map(t.design_eras.map(e => [eraKey(e.issuer_abbr, e.design_name, e.first_issue), eraSlug(e)]));
   const featName = id => { const x = features.get(id); return x ? clean(x.kind === "B" ? x.r.feature : x.r.element_name) : null; };
   const matrixFor = abbr => t.annex_coverage_matrix.filter(c => c.issuer_abbr === abbr);
+  const srcRow = id => { const s = id && sources.get(id); return s ? { source_id: s.source_id, title: s.title, publisher: clean(s.publisher), url: safeUrl(s.url), type: clean(s.type), date_seen: clean(s.date_seen) } : null; };
+  const reqSort = (a, b) => a.localeCompare(b, "en", { numeric: true });
+  // Security features for one issuer, grouped by Annex B row, each with full citations (18.11 item 2).
+  // Era text matches and findings come first; a coverage-matrix source is added only if not already cited for that row.
+  function securityFor(abbr, findings) {
+    const byReq = new Map();
+    const entry = id => { if (!byReq.has(id)) { const r = features.get(id).r; byReq.set(id, { requirement_id: id, feature: clean(r.feature), level: clean(r.level), category: clean(r.feature_category), citations: [] }); } return byReq.get(id); };
+    const isB = id => features.has(id) && features.get(id).kind === "B";
+    for (const m of t.design_era_annex_map.filter(m => m.issuer_abbr === abbr && isB(m.requirement_id))) {
+      entry(m.requirement_id).citations.push({ kind: "era-text", source: srcRow(m.source_id), era: { slug: slugOf.get(eraKey(m.issuer_abbr, m.design_name, m.first_issue)), design_name: m.design_name }, field: m.field, matched_text: clean(m.matched_text), confidence: clean(m.confidence) });
+    }
+    // Only findings with official text are citations; unconfirmed and nothing-found stay under "Not known".
+    for (const f of findings.filter(f => f.annex_link && isB(f.annex_link) && f.status === "official-text")) {
+      entry(f.annex_link).citations.push({ kind: "finding", source: srcRow(f.source_id), row_id: f.row_id, status: f.status, claim: f.claim, page: f.page });
+    }
+    for (const c of matrixFor(abbr).filter(c => c.status === "covered")) {
+      const e = entry(c.requirement_id);
+      for (const id of splitIds(c.source_ids)) if (!e.citations.some(x => x.source && x.source.source_id === id)) e.citations.push({ kind: "coverage", source: srcRow(id) });
+    }
+    const security = [...byReq.values()].filter(e => e.citations.length).sort((a, b) => reqSort(a.requirement_id, b.requirement_id));
+    const other = findings.filter(f => SECURITY_TOPICS.includes(f.topic) && f.status === "official-text" && !(f.annex_link && isB(f.annex_link))).map(f => f.row_id);
+    return { security, other };
+  }
 
   // Era slugs must be unique within an issuer, for every issuer (not only the built ones).
   for (const a of abbrs) {
@@ -304,11 +341,10 @@ function build(opts = {}) {
 
   const indexRows = issuers.map(i => ({
     abbr: i.abbr, name: i.issuer, country: i.country, iin: i.iin, era_count: erasFor(i.abbr).length,
-    counts: countBy(findingsFor(i.abbr)), page: wanted.includes(i.abbr)
+    counts: countBy(findingsFor(i.abbr)), page: wanted.includes(i.abbr), security_count: securityFor(i.abbr, findingsFor(i.abbr)).security.length
   }));
   put("data/index.json", { schema_version: SCHEMA_VERSION, built_from: builtFrom, built_at: builtAt, issuers: indexRows }, FIELDS["index.json"]);
 
-  const srcRow = id => { const s = id && sources.get(id); return s ? { source_id: s.source_id, title: s.title, publisher: clean(s.publisher), url: safeUrl(s.url), type: clean(s.type), date_seen: clean(s.date_seen) } : null; };
   let eraTotal = 0;
   for (const abbr of wanted) {
     const iss = issuers.find(i => i.abbr === abbr);
@@ -316,6 +352,7 @@ function build(opts = {}) {
     const eras = erasFor(abbr).map(e => ({ e, slug: eraSlug(e) }))
       .sort((a, b) => (a.e.first_issue || "9999").localeCompare(b.e.first_issue || "9999") || a.slug.localeCompare(b.slug));
     const findings = findingsFor(abbr);
+    const sec = securityFor(abbr, findings);
     const cells = matrixFor(abbr);
     const covered = cells.filter(c => c.status === "covered").map(c => ({ requirement_id: c.requirement_id, feature: featName(c.requirement_id), level: clean(c.level), source_ids: splitIds(c.source_ids) }));
     const cited = new Set(findings.map(f => f.source_id).concat(eras.map(x => clean(x.e.source_id)), covered.flatMap(c => c.source_ids), bodyRow ? [clean(bodyRow.source_id)] : []).filter(Boolean));
@@ -327,6 +364,7 @@ function build(opts = {}) {
       findings, sources: [...cited].sort().map(srcRow).filter(Boolean),
       signatures: t.issuer_signatures.filter(s => s.issuer_abbr === abbr || s.issuer === abbr || s.abbr === abbr).map(s => ({ ...s })),
       quirks: t.parser_quirks.filter(q => q.issuer_abbr === abbr).map(q => ({ card_type: clean(q.card_type), year_or_era: clean(q.year_or_era), quirk_type: clean(q.quirk_type), description: redactLocal(q.description), aamva_version_seen: clean(q.aamva_version_seen), evidence_url: safeUrl(q.evidence_url), evidence_kind: clean(q.evidence_kind), date_seen: clean(q.date_seen), grade: clean(q.grade) })),
+      security: sec.security, security_other: sec.other,
       coverage: { in_matrix: cells.length > 0, covered, not_covered_count: cells.filter(c => c.status === "not_covered").length },
       counts: countBy(findings)
     };
@@ -347,9 +385,10 @@ function build(opts = {}) {
         features, not_recorded: notRecorded, notes: redactLocal(e.notes), source: srcRow(clean(e.source_id)),
         issuer_counts: countBy(findings), issuer_not_known: notKnown,
         annex_matches: t.design_era_annex_map.filter(m => m.issuer_abbr === abbr && m.design_name === e.design_name && m.first_issue === e.first_issue)
-          .map(m => ({ field: m.field, matched_text: clean(m.matched_text), requirement_id: m.requirement_id, feature: featName(m.requirement_id), confidence: clean(m.confidence) })),
+          .map(m => ({ field: m.field, matched_text: clean(m.matched_text), requirement_id: m.requirement_id, feature: featName(m.requirement_id), confidence: clean(m.confidence), source: srcRow(m.source_id) })),
         ambiguities: t.design_era_annex_ambiguities.filter(m => m.issuer_abbr === abbr && m.design_name === e.design_name && m.first_issue === e.first_issue)
-          .map(m => ({ field: m.field, text: clean(m.text), reason: clean(m.reason), candidates: clean(m.candidates) }))
+          .map(m => ({ field: m.field, text: clean(m.text), reason: clean(m.reason), candidates: clean(m.candidates) })),
+        issuer_security: sec.security, security_findings: findings.filter(f => SECURITY_TOPICS.includes(f.topic))
       }, FIELDS["issuer/<abbr>/<era>.json"]);
     }
   }
@@ -363,10 +402,10 @@ function build(opts = {}) {
     const row = {}; Object.keys(r).forEach(k => { if (k !== "notes") row[k] = clean(r[k]); }); row.notes = redactLocal(r.notes);
     put(`data/feature/${id}.json`, {
       schema_version: SCHEMA_VERSION, built_from: builtFrom, kind, feature: row, source: srcRow(clean(r.source_id)), matrix_applies: kind === "B",
-      covered: cells.filter(c => c.status === "covered").map(c => ({ abbr: c.issuer_abbr, name: name(c.issuer_abbr), source_ids: splitIds(c.source_ids), evidence_rows: parseInt(c.evidence_rows, 10) || 0 })),
+      covered: cells.filter(c => c.status === "covered").map(c => ({ abbr: c.issuer_abbr, name: name(c.issuer_abbr), source_ids: splitIds(c.source_ids), sources: splitIds(c.source_ids).map(srcRow).filter(Boolean), evidence_rows: parseInt(c.evidence_rows, 10) || 0 })),
       not_covered: cells.filter(c => c.status === "not_covered").map(c => c.issuer_abbr),
       not_in_matrix: kind === "B" ? issuers.map(i => i.abbr).filter(a => !inMatrix.has(a)) : [],
-      era_matches: t.design_era_annex_map.filter(m => m.requirement_id === id).map(m => ({ ...eraRef(m.issuer_abbr, m.design_name, m.first_issue), design_name: m.design_name, field: m.field, matched_text: clean(m.matched_text), confidence: clean(m.confidence) })),
+      era_matches: t.design_era_annex_map.filter(m => m.requirement_id === id).map(m => ({ ...eraRef(m.issuer_abbr, m.design_name, m.first_issue), design_name: m.design_name, field: m.field, matched_text: clean(m.matched_text), confidence: clean(m.confidence), source: srcRow(m.source_id) })),
       findings: findingsAll.filter(x => x.f.annex_link === id).map(x => ({ row_id: x.f.row_id, issuer: x.issuer, status: x.f.status, claim: x.f.claim }))
     }, FIELDS["feature/<requirement-id>.json"]);
   }
@@ -478,8 +517,6 @@ function buildBundle({ folder, bundlePath, root = path.join(__dirname, "..") }) 
 const PUBLIC_CSVS = ["issuing_bodies", "sources", "search_f_findings", "issuer_barcode_security_findings", "aamva_cds_security_features",
   "aamva_cds_pdf417_elements", "annex_coverage_matrix", "design_era_annex_map", "design_era_annex_ambiguities", "captures", "parser_quirks"];
 const DROP_COLUMNS = ["capture_location"];
-const LOCAL_PATH = /captures[\\/]|receipts[\\/]local|[A-Za-z]:\\|\/(?:home|Users|projects|root)\//;
-const noUrls = t => String(t).replace(/https?:\/\/[^\s"'<>,]+/g, "");
 const csvCell = v => { const t = String(v == null ? "" : v); return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
 function exportPublicCsv({ dataDir = path.join(__dirname, "..", "data"), destDir, names = PUBLIC_CSVS } = {}) {
   const out = [];
@@ -487,7 +524,7 @@ function exportPublicCsv({ dataDir = path.join(__dirname, "..", "data"), destDir
     const text = fs.readFileSync(path.join(dataDir, n + ".csv"), "utf8");
     const header = text.split(/\r?\n/)[0].split(",");
     const cols = header.filter(c => !DROP_COLUMNS.includes(c));
-    const rows = parseCsv(text).map(r => cols.map(c => (c === "notes" ? redactLocal(r[c]) || "" : r[c])));
+    const rows = parseCsv(text).map(r => cols.map(c => (c === "notes" ? redactLocal(r[c]) || "" : c === "quote" && isAamva(r) ? "" : r[c])));
     rows.forEach((r, i) => r.forEach((v, j) => { if (LOCAL_PATH.test(noUrls(v))) throw fail(`${n}.csv row ${i + 2} ${cols[j]}: local path left after redaction`); }));
     fs.mkdirSync(destDir, { recursive: true });
     fs.writeFileSync(path.join(destDir, n + ".csv"), [cols, ...rows].map(r => r.map(csvCell).join(",")).join("\n") + "\n");
@@ -517,7 +554,7 @@ function buildSite({ root = path.join(__dirname, ".."), siteDir = path.join(root
   return { files: actual, bundleBytes: b.bytes };
 }
 
-module.exports = { build, buildBundle, buildSite, exportPublicCsv, PUBLIC_CSVS, inlineId, SITE_PROTOTYPE_FILES, pngSquare, SCAN_FILES, redactLocal, eraSlug, annexDisplay, FIELDS, FINDING_FIELDS, STATUSES, PHASE1_ISSUERS };
+module.exports = { LOCAL_PATH, isAamva, build, buildBundle, buildSite, exportPublicCsv, PUBLIC_CSVS, inlineId, SITE_PROTOTYPE_FILES, pngSquare, SCAN_FILES, redactLocal, eraSlug, annexDisplay, FIELDS, FINDING_FIELDS, STATUSES, PHASE1_ISSUERS };
 
 if (require.main === module) {
   const args = process.argv.slice(2);
