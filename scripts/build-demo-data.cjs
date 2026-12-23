@@ -615,14 +615,21 @@ function exportPublicCsv({ dataDir = path.join(__dirname, "..", "data"), destDir
 }
 
 // Pages artifact (section 18.9 item 2): run after prototype/tools/build.cjs has written dist/site.
-const SITE_PROTOTYPE_FILES = ["demo/THIRD_PARTY_NOTICES.md", "demo/barcode-check.html", "index.html"];
+const SITE_PROTOTYPE_FILES = ["about.html", "demo/THIRD_PARTY_NOTICES.md", "demo/barcode-check.html"];
 const SITE_EXTS = /\.(html|js|css|json|md|webmanifest|png|wasm)$/;
 function buildSite({ root = path.join(__dirname, ".."), siteDir = path.join(root, "dist", "site"), log = () => {} } = {}) {
-  const appDir = path.join(siteDir, "app");
+  // The app is the site root (project/SITE_ROOT_APP_2026-12.md). It is built in a disposable folder, then copied in,
+  // because build() clears its output folder and the prototype files are already in siteDir.
+  const appDir = path.join(path.dirname(siteDir), "app-build");
   const r = build({ root, outDir: appDir, log });
   const b = buildBundle({ folder: appDir, bundlePath: path.join(appDir, "demo.html"), root });
   fs.copyFileSync(path.join(root, "prototype", "THIRD_PARTY_NOTICES.md"), path.join(appDir, "THIRD_PARTY_NOTICES.md"));
-  const expected = [...SITE_PROTOTYPE_FILES, ...r.emitted.map(f => "app/" + f), "app/demo.html", "app/THIRD_PARTY_NOTICES.md"].sort();
+  fs.cpSync(appDir, siteDir, { recursive: true });
+  fs.rmSync(appDir, { recursive: true, force: true });
+  // Old /app/ links keep working: a plain redirect to the root.
+  fs.mkdirSync(path.join(siteDir, "app"), { recursive: true });
+  fs.writeFileSync(path.join(siteDir, "app", "index.html"), '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=../"><title>ID design data</title></head><body><p><a href="../">ID design data</a></p></body></html>\n');
+  const expected = [...SITE_PROTOTYPE_FILES, ...r.emitted, "demo.html", "THIRD_PARTY_NOTICES.md", "app/index.html"].sort();
   const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
   const actual = walk(siteDir).map(f => path.relative(siteDir, f).split(path.sep).join("/")).sort();
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {

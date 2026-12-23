@@ -56,15 +56,26 @@ export async function mount(main, { loadJson, live }) {
   $("scan-stop").addEventListener("click", () => camera.stop());
   $("scan-torch").addEventListener("click", () => camera.toggleTorch());
   $("scan-zoom").addEventListener("input", e => camera.setZoom(e.target.value));
-  $("scan-photo").addEventListener("change", e => {
+  // The phone's own detector can return a barcode that is not the AAMVA text. Then the bundled decoder gets a turn.
+  const looksAamva = s => /ANSI |AAMVA/.test(s || "");
+  async function readPhoto(f) {
+    let r = await decodePhotoFile(f, { useNative: true, zxingEngine: zxing });
+    if (r && r.text && !looksAamva(r.text)) {
+      try { const r2 = await decodePhotoFile(f, { useNative: false, zxingEngine: zxing }); if (r2 && looksAamva(r2.text)) r = r2; } catch { /* keep the first result */ }
+    }
+    return r;
+  }
+  const onPhoto = e => {
     const f = e.target.files && e.target.files[0]; e.target.value = "";
     if (!f) return;
     say("Reading the photo.");
-    decodePhotoFile(f, { useNative: true, zxingEngine: zxing }).then(r => {
+    readPhoto(f).then(r => {
       if (r && r.text) { say("Barcode read from the photo."); show(r.text); }
       else say("No barcode found in the photo. Try closer, flatter, with less glare.", true);
     }, err => say("Could not read the photo: " + (err && err.message ? err.message : err), true));
-  });
+  };
+  $("scan-photo").addEventListener("change", onPhoto);
+  $("scan-photo-cam").addEventListener("change", onPhoto);
   $("scan-form").addEventListener("submit", e => { e.preventDefault(); if (text.value.trim()) show(text.value); else say("Paste the barcode text first.", true); });
   $("scan-sample").addEventListener("change", e => { const k = e.target.value; if (SAMPLES[k]) { say("Made-up sample. Fictional data."); show(SAMPLES[k]); } });
   const onHide = () => { if (document.hidden && camera.isActive()) { camera.stop(); say("Camera stopped because the page was hidden."); } };

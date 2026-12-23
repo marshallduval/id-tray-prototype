@@ -68,11 +68,11 @@ function build(root = path.resolve(__dirname, "..", "..")) {
   fs.rmSync(dist, { recursive: true, force: true });
   fs.mkdirSync(path.join(site, "demo"), { recursive: true });
   fs.writeFileSync(path.join(dist, "barcode-check.html"), html);
-  fs.copyFileSync(path.join(root, "site", "public", "index.html"), path.join(site, "index.html"));
+  fs.copyFileSync(path.join(root, "site", "public", "index.html"), path.join(site, "about.html"));
   fs.writeFileSync(path.join(site, "demo", "barcode-check.html"), html);
   fs.copyFileSync(path.join(root, "prototype", "THIRD_PARTY_NOTICES.md"), path.join(site, "demo", "THIRD_PARTY_NOTICES.md"));
 
-  const expected = ["demo/THIRD_PARTY_NOTICES.md", "demo/barcode-check.html", "index.html"];
+  const expected = ["about.html", "demo/THIRD_PARTY_NOTICES.md", "demo/barcode-check.html"];
   const actual = [];
   function walk(dir) {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
