@@ -1,0 +1,159 @@
+issuer_abbr,design_name,first_issue,field,matched_text,requirement_id,confidence,source_id
+OR,Mid-2007 design,2007,key_front_features,rainbow,CDS26-B-2.6,exact,S-ORDMV-SAMPLECARDS
+OR,Mid-2007 design,2007,key_front_features,rainbow,CDS26-B-2.6,exact,S-ORDMV-SAMPLECARDS
+CA,2025 design (Oct 2025),2025-09-30,signature,Barcode signature,CDS26-B-4.16,probable,S-CADMV-NEWS-2025-10
+CA,2025 design (Oct 2025),2025-09-30,signature,Barcode signature,CDS26-B-4.16,probable,S-CADMV-NEWS-2025-10
+BC,Post-January 2022 version,2022,key_front_features,raised,CDS26-B-4.9,probable,S-ICBC-CARD-SECURITY
+BC,Post-January 2022 version,2022,key_front_features,micro-print,CDS26-B-2.4,exact,S-ICBC-CARD-SECURITY
+BC,Post-January 2022 version,2022,key_front_features,fine-line,CDS26-B-4.12,exact,S-ICBC-CARD-SECURITY
+BC,Post-January 2022 version,2022,key_front_features,ghost image,CDS26-B-4.13,exact,S-ICBC-CARD-SECURITY
+BC,Post-January 2022 version,2022,key_front_features,ghost image,CDS26-B-4.13,exact,S-ICBC-CARD-SECURITY
+BC,2020 enhanced-features version,2020-03,key_front_features,microtext,CDS26-B-2.4,exact,S-ICBC-NEWS-2020-03
+BC,2020 enhanced-features version,2020-03,key_front_features,raised,CDS26-B-4.9,probable,S-ICBC-NEWS-2020-03
+BC,2020 enhanced-features version,2020-03,key_front_features,micro-print,CDS26-B-2.4,exact,S-ICBC-NEWS-2020-03
+BC,2020 enhanced-features version,2020-03,key_front_features,fine-line,CDS26-B-4.12,exact,S-ICBC-NEWS-2020-03
+BC,2020 enhanced-features version,2020-03,key_front_features,ghost image,CDS26-B-4.13,exact,S-ICBC-NEWS-2020-03
+BC,Post-January 2022 version,2022,key_front_features,raised,CDS26-B-4.9,probable,S-ICBC-CARD-SECURITY
+BC,Post-January 2022 version,2022,key_front_features,micro-print,CDS26-B-2.4,exact,S-ICBC-CARD-SECURITY
+BC,Post-January 2022 version,2022,key_front_features,fine-line,CDS26-B-4.12,exact,S-ICBC-CARD-SECURITY
+BC,Post-January 2022 version,2022,key_front_features,ghost image,CDS26-B-4.13,exact,S-ICBC-CARD-SECURITY
+BC,Post-January 2022 version,2022,key_front_features,ghost image,CDS26-B-4.13,exact,S-ICBC-CARD-SECURITY
+BC,2020 enhanced-features version,2020-03,key_front_features,microtext,CDS26-B-2.4,exact,S-ICBC-NEWS-2020-03
+BC,2020 enhanced-features version,2020-03,key_front_features,raised,CDS26-B-4.9,probable,S-ICBC-NEWS-2020-03
+BC,2020 enhanced-features version,2020-03,key_front_features,micro-print,CDS26-B-2.4,exact,S-ICBC-NEWS-2020-03
+BC,2020 enhanced-features version,2020-03,key_front_features,fine-line,CDS26-B-4.12,exact,S-ICBC-NEWS-2020-03
+BC,2020 enhanced-features version,2020-03,key_front_features,ghost image,CDS26-B-4.13,exact,S-ICBC-NEWS-2020-03
+BC,Post-January 2022 version,2022,key_front_features,raised,CDS26-B-4.9,probable,S-ICBC-CARD-SECURITY
+BC,Post-January 2022 version,2022,key_front_features,micro-print,CDS26-B-2.4,exact,S-ICBC-CARD-SECURITY
+BC,Post-January 2022 version,2022,key_front_features,fine-line,CDS26-B-4.12,exact,S-ICBC-CARD-SECURITY
+BC,Post-January 2022 version,2022,key_front_features,ghost image,CDS26-B-4.13,exact,S-ICBC-CARD-SECURITY
+BC,Post-January 2022 version,2022,key_front_features,ghost image,CDS26-B-4.13,exact,S-ICBC-CARD-SECURITY
+BC,2020 enhanced-features version,2020-03,key_front_features,microtext,CDS26-B-2.4,exact,S-ICBC-NEWS-2020-03
+BC,2020 enhanced-features version,2020-03,key_front_features,raised,CDS26-B-4.9,probable,S-ICBC-NEWS-2020-03
+BC,2020 enhanced-features version,2020-03,key_front_features,micro-print,CDS26-B-2.4,exact,S-ICBC-NEWS-2020-03
+BC,2020 enhanced-features version,2020-03,key_front_features,fine-line,CDS26-B-4.12,exact,S-ICBC-NEWS-2020-03
+BC,2020 enhanced-features version,2020-03,key_front_features,ghost image,CDS26-B-4.13,exact,S-ICBC-NEWS-2020-03
+AZ,2023 design,2023-03,key_front_features,laser-engrav,CDS26-B-4.1,probable,S-AZ-ADOT-NEWS-2023-02
+AZ,2023 design,2023-03,key_front_features,laser-engrav,CDS26-B-4.1,probable,S-AZ-ADOT-NEWS-2023-02
+AZ,2014 design,2014-06-16,key_front_features,ghost portrait,CDS26-B-4.13,exact,S-AZ-ADOT-NEWS-2014-05
+AZ,2014 design,2014-06-16,key_front_features,guilloche,CDS26-B-2.2,exact,S-AZ-ADOT-NEWS-2014-05
+AZ,2014 design,2014-06-16,key_front_features,tactile,CDS26-B-4.9,probable,S-AZ-ADOT-NEWS-2014-05
+AZ,2014 design,2014-06-16,key_front_features,optically variable,CDS26-B-4.7,probable,S-AZ-ADOT-NEWS-2014-05
+AZ,2014 design,2014-06-16,key_front_features,ghost portrait,CDS26-B-4.13,exact,S-AZ-ADOT-NEWS-2014-05
+AZ,2014 design,2014-06-16,key_front_features,guilloche,CDS26-B-2.2,exact,S-AZ-ADOT-NEWS-2014-05
+AZ,2014 design,2014-06-16,key_front_features,tactile,CDS26-B-4.9,probable,S-AZ-ADOT-NEWS-2014-05
+AZ,2014 design,2014-06-16,key_front_features,optically variable,CDS26-B-4.7,probable,S-AZ-ADOT-NEWS-2014-05
+AZ,1993 design,1993,key_front_features,hologra,CDS26-B-4.7,probable,S-AZ-ADOT-BLOG-EVOLUTION
+QC,Produced as of July 13 2023,2023-07-13,key_front_features,laser-engrav,CDS26-B-4.1,probable,S-QC-SAAQ-PRESENTATION-2023
+QC,Produced as of July 13 2023,2023-07-13,material,laser-engrav,CDS26-B-4.1,probable,S-QC-SAAQ-PRESENTATION-2023
+MA,Next Generation (Dec 2026 Redesign),2026-12-04,key_front_features,transparent optical element,CDS26-B-1.5,probable,S-MA-GOV-NEWS-2026-11
+MA,Next Generation (Dec 2026 Redesign),2026-12-04,key_front_features,Kinegram,CDS26-B-4.7,probable,S-MA-GOV-NEWS-2026-11
+MA,Next Generation (Dec 2026 Redesign),2026-12-04,key_front_features,Kinegram,CDS26-B-4.7,probable,S-MA-GOV-NEWS-2026-11
+MA,Next Generation (Dec 2026 Redesign),2026-12-04,key_front_features,tactile,CDS26-B-4.9,probable,S-MA-GOV-NEWS-2026-11
+NE,2026 New Generation (Brochure V4),2026,key_front_features,laser-engrav,CDS26-B-4.1,probable,S-NE-DMV-BROCHURE-2026
+NE,2026 New Generation (Brochure V4),2026,key_front_features,tactile,CDS26-B-4.9,probable,S-NE-DMV-BROCHURE-2026
+NE,2026 New Generation (Brochure V4),2026,key_front_features,laser-engrav,CDS26-B-4.1,probable,S-NE-DMV-BROCHURE-2026
+NE,2026 New Generation (Brochure V4),2026,key_front_features,tactile,CDS26-B-4.9,probable,S-NE-DMV-BROCHURE-2026
+IA,2018 design (capitol dome + state motto),2018-05,key_front_features,guilloche,CDS26-B-2.2,exact,S-IA-DOT-BROCHURE-2018
+IA,2018 design (capitol dome + state motto),2018-05,key_front_features,ghost portrait,CDS26-B-4.13,exact,S-IA-DOT-BROCHURE-2018
+IA,2018 design (capitol dome + state motto),2018-05,key_front_features,laser-engrav,CDS26-B-4.1,probable,S-IA-DOT-BROCHURE-2018
+IA,2018 design (capitol dome + state motto),2018-05,key_front_features,tactile,CDS26-B-4.9,probable,S-IA-DOT-BROCHURE-2018
+KS,2017 design (airplane motif on back),2017-08-01,key_front_features,laser engrav,CDS26-B-4.1,probable,S-KS-LEG-TESTIMONY-2017
+MO,2020 bicentennial design,2020-06-22,key_front_features,Laser-engrav,CDS26-B-4.1,probable,S-MO-DOR-BROCHURE-2020
+MO,2020 bicentennial design,2020-06-22,key_front_features,tactile,CDS26-B-4.9,probable,S-MO-DOR-BROCHURE-2020
+MO,2020 bicentennial design,2020-06-22,key_front_features,ghost portrait,CDS26-B-4.13,exact,S-MO-DOR-BROCHURE-2020
+MO,2020 bicentennial design,2020-06-22,key_front_features,redundant data,CDS26-B-4.6,exact,S-MO-DOR-BROCHURE-2020
+MO,2020 bicentennial design,2020-06-22,key_front_features,optically variable,CDS26-B-4.7,probable,S-MO-DOR-BROCHURE-2020
+NV,2021 Battle Born design,2021-07,key_front_features,ghost image,CDS26-B-4.13,exact,S-NV-DMV-DLDESIGN
+NV,2021 Battle Born design,2021-07,key_front_features,Laser-engrav,CDS26-B-4.1,probable,S-NV-DMV-DLDESIGN
+FL,Florida's NEW Driver License and ID Card (2026 Redesign),2026-09-30,key_front_features,redundant data,CDS26-B-4.6,exact,S-FL-FLHSMV-NEWDL-2026
+FL,Florida's NEW Driver License and ID Card (2026 Redesign),2026-09-30,key_front_features,optically variable,CDS26-B-4.7,probable,S-FL-FLHSMV-NEWDL-2026
+FL,Florida's NEW Driver License and ID Card (2026 Redesign),2026-09-30,key_front_features,redundant data,CDS26-B-4.6,exact,S-FL-FLHSMV-NEWS-2026-09
+FL,Florida's NEW Driver License and ID Card (2026 Redesign),2026-09-30,key_front_features,optically variable,CDS26-B-4.7,probable,S-FL-FLHSMV-NEWS-2026-09
+TX,Redesigned Texas DL and ID Card (August 2025 Redesign),2025-08-18,key_front_features,Laser-engrav,CDS26-B-4.1,probable,S-TX-DPS-NEWS-2025-08
+TX,Redesigned Texas DL and ID Card (August 2025 Redesign),2025-08-18,key_front_features,optically variable,CDS26-B-4.7,probable,S-TX-DPS-NEWS-2025-08
+TX,Redesigned Texas DL and ID Card (August 2025 Redesign),2025-08-18,key_front_features,Look Through,CDS26-B-1.5,probable,S-TX-DPS-NEWS-2025-08
+TX,Redesigned Texas DL and ID Card (August 2025 Redesign),2025-08-18,key_front_features,laser-engrav,CDS26-B-4.1,probable,S-TX-DPS-DL73-2025
+TX,Redesigned Texas DL and ID Card (August 2025 Redesign),2025-08-18,key_front_features,optically variable,CDS26-B-4.7,probable,S-TX-DPS-DL73-2025
+TX,Redesigned Texas DL and ID Card (August 2025 Redesign),2025-08-18,key_front_features,Look Through,CDS26-B-1.5,probable,S-TX-DPS-DL73-2025
+PA,Updated PA Driver's License and Photo ID Card Design (2022 Redesign),2022-09-12,key_front_features,Guilloche,CDS26-B-2.2,exact,S-PA-DMV-NEWDESIGN-2022
+PA,Updated PA Driver's License and Photo ID Card Design (2022 Redesign),2022-09-12,key_front_features,ghost portrait,CDS26-B-4.13,exact,S-PA-DMV-NEWDESIGN-2022
+PA,Updated PA Driver's License and Photo ID Card Design (2022 Redesign),2022-09-12,key_front_features,optically variable,CDS26-B-4.7,probable,S-PA-DMV-NEWDESIGN-2022
+PA,Updated PA Driver's License and Photo ID Card Design (2022 Redesign),2022-09-12,key_front_features,Look Through,CDS26-B-1.5,probable,S-PA-DMV-NEWDESIGN-2022
+PA,Updated PA Driver's License and Photo ID Card Design (2022 Redesign),2022-09-12,key_front_features,Guilloche,CDS26-B-2.2,exact,S-PA-DMV-NEWDESIGN-2022
+PA,Updated PA Driver's License and Photo ID Card Design (2022 Redesign),2022-09-12,key_front_features,ghost portrait,CDS26-B-4.13,exact,S-PA-DMV-NEWDESIGN-2022
+PA,Updated PA Driver's License and Photo ID Card Design (2022 Redesign),2022-09-12,key_front_features,optically variable,CDS26-B-4.7,probable,S-PA-DMV-NEWDESIGN-2022
+PA,Updated PA Driver's License and Photo ID Card Design (2022 Redesign),2022-09-12,key_front_features,Look Through,CDS26-B-1.5,probable,S-PA-DMV-NEWDESIGN-2022
+IL,Central Issuance Design (2016 Redesign),2016-05,key_front_features,ghost photo,CDS26-B-4.13,exact,S-IL-ILSOS-DSD-A301
+IL,Central Issuance Design (2016 Redesign),2016-05,key_front_features,fine-line,CDS26-B-4.12,exact,S-IL-ILSOS-DSD-A301
+IL,Central Issuance Design (2016 Redesign),2016-05,key_front_features,ghost photo,CDS26-B-4.13,exact,S-IL-ILSOS-DSD-A301
+IL,Central Issuance Design (2016 Redesign),2016-05,key_front_features,fine-line,CDS26-B-4.12,exact,S-IL-ILSOS-DSD-A301
+MI,Redesigned Michigan Driver's License and State ID (2024 Redesign),2024-01,key_front_features,ghost photo,CDS26-B-4.13,exact,S-MI-SOS-POSTER-2024
+MI,Redesigned Michigan Driver's License and State ID (2024 Redesign),2024-01,key_front_features,ghost photo,CDS26-B-4.13,exact,S-MI-SOS-NEWS-2023-12
+NC,New License & ID Card Design (2024 Polycarbonate Redesign),2024-05-28,key_front_features,laser-engrav,CDS26-B-4.1,probable,S-NC-DMV-NEWCARDS-2024
+NC,New License & ID Card Design (2024 Polycarbonate Redesign),2024-05-28,key_front_features,tactile,CDS26-B-4.9,probable,S-NC-DMV-NEWCARDS-2024
+NC,New License & ID Card Design (2024 Polycarbonate Redesign),2024-05-28,key_front_features,laser-engrav,CDS26-B-4.1,probable,S-NC-DMV-NEWCARDS-2024
+NC,New License & ID Card Design (2024 Polycarbonate Redesign),2024-05-28,key_front_features,tactile,CDS26-B-4.9,probable,S-NC-DMV-NEWCARDS-2024
+CO,Iconic Colorado / Black-Star Redesign,2020 (conflicting: live sample shows 2022-01-10),key_front_features,ghost portrait,CDS26-B-4.13,exact,S-CO-DMV-REALID
+CO,Iconic Colorado / Black-Star Redesign,2020 (conflicting: live sample shows 2022-01-10),key_front_features,ghost portrait,CDS26-B-4.13,exact,S-CO-DMV-STANDARD
+WI,Spring/June 2023 Updated Security Design,2023-06,key_front_features,Transparent window,CDS26-B-1.5,probable,S-WI-DOT-MAILED-2023
+WI,Spring/June 2023 Updated Security Design,2023-06,key_front_features,flipping lens,CDS26-B-4.10,exact,S-WI-DOT-MAILED-2023
+WI,Spring/June 2023 Updated Security Design,2023-06,key_front_features,tactile,CDS26-B-4.9,probable,S-WI-DOT-MAILED-2023
+WI,Spring/June 2023 Updated Security Design,2023-06,key_front_features,Transparent window,CDS26-B-1.5,probable,S-WI-DOT-NEWS-2024-05
+WI,Spring/June 2023 Updated Security Design,2023-06,key_front_features,flipping lens,CDS26-B-4.10,exact,S-WI-DOT-NEWS-2024-05
+WI,Spring/June 2023 Updated Security Design,2023-06,key_front_features,tactile,CDS26-B-4.9,probable,S-WI-DOT-NEWS-2024-05
+IN,2019 Credential Redesign (with 1/1/2022 Driver's License header update),2019,key_front_features,Laser-engrav,CDS26-B-4.1,probable,S-IN-BMV-SECURITY-FLYER
+IN,2019 Credential Redesign (with 1/1/2022 Driver's License header update),2019,key_front_features,ghost image,CDS26-B-4.13,exact,S-IN-BMV-SECURITY-FLYER
+IN,2019 Credential Redesign (with 1/1/2022 Driver's License header update),2019,key_front_features,raised,CDS26-B-4.9,probable,S-IN-BMV-SECURITY-FLYER
+IN,2019 Credential Redesign,2019,key_front_features,Laser-engrav,CDS26-B-4.1,probable,S-IN-BMV-SIGN-2019
+IN,2019 Credential Redesign,2019,key_front_features,ghost image,CDS26-B-4.13,exact,S-IN-BMV-SIGN-2019
+IN,2019 Credential Redesign,2019,key_front_features,raised,CDS26-B-4.9,probable,S-IN-BMV-SIGN-2019
+TN,August 2024 Polycarbonate Redesign,2024-08-19,key_front_features,fine-line,CDS26-B-4.12,exact,S-TN-SAFETY-NEWS-2024-08
+TN,August 2024 Polycarbonate Redesign,2024-08-19,key_front_features,ghost portrait,CDS26-B-4.13,exact,S-TN-SAFETY-NEWS-2024-08
+TN,August 2024 Polycarbonate Redesign,2024-08-19,key_front_features,laser-engrav,CDS26-B-4.1,probable,S-TN-SAFETY-NEWS-2024-08
+TN,August 2024 Polycarbonate Redesign,2024-08-19,key_front_features,laser-engrav,CDS26-B-4.1,probable,S-TN-SAFETY-NEWS-2024-08
+TN,August 2024 Polycarbonate Redesign,2024-08-19,key_front_features,fine-line,CDS26-B-4.12,exact,S-TN-SAFETY-REALID
+TN,August 2024 Polycarbonate Redesign,2024-08-19,key_front_features,ghost portrait,CDS26-B-4.13,exact,S-TN-SAFETY-REALID
+TN,August 2024 Polycarbonate Redesign,2024-08-19,key_front_features,laser-engrav,CDS26-B-4.1,probable,S-TN-SAFETY-REALID
+TN,August 2024 Polycarbonate Redesign,2024-08-19,key_front_features,laser-engrav,CDS26-B-4.1,probable,S-TN-SAFETY-REALID
+SC,2025 redesigned SC driver license (laser-engraved; central issuance),2025 (fall),key_front_features,laser-engrav,CDS26-B-4.1,probable,S-SC-DMV-DL-2026
+SC,2025 redesigned SC driver license (laser-engraved; central issuance),2025 (fall),key_front_features,clear SC-shaped window,CDS26-B-1.5,probable,S-SC-DMV-DL-2026
+SC,2025 redesigned SC driver license (laser-engraved; central issuance),2025 (fall),key_front_features,guilloche,CDS26-B-2.2,exact,S-SC-DMV-DL-2026
+SC,2025 redesigned SC driver license (laser-engraved; central issuance),2025 (fall),material,laser engrav,CDS26-B-4.1,probable,S-SC-DMV-DL-2026
+SC,2025 redesigned SC identification card (central issuance),2025 (fall),key_front_features,laser engrav,CDS26-B-4.1,probable,S-SC-DMV-ID-2026
+SC,2025 redesigned SC identification card (central issuance),2025 (fall),material,laser engrav,CDS26-B-4.1,probable,S-SC-DMV-ID-2026
+LA,Louisiana Class E driver license (current OMV REAL ID / non-compliant),,key_front_features,guilloche,CDS26-B-2.2,exact,S-LA-OMV-REALID
+LA,Louisiana Class E driver license (current OMV REAL ID / non-compliant),,key_front_features,ghost portrait,CDS26-B-4.13,exact,S-LA-OMV-REALID
+KY,Kentucky laser-engraved credential (REAL ID / Standard),,key_front_features,laser-engrav,CDS26-B-4.1,probable,S-KY-DRIVE-REALID-FAQ
+KY,Kentucky laser-engraved credential (REAL ID / Standard),,key_front_features,clear/embossed Capitol dome window,CDS26-B-1.5,probable,S-KY-DRIVE-REALID-FAQ
+KY,Kentucky laser-engraved credential (REAL ID / Standard),,key_front_features,lenticular,CDS26-B-4.10,exact,S-KY-DRIVE-REALID-FAQ
+KY,Kentucky laser-engraved credential (REAL ID / Standard),,material,laser engrav,CDS26-B-4.1,probable,S-KY-DRIVE-REALID-FAQ
+KY,Kentucky laser-engraved Personal ID card (REAL ID / Standard),,key_front_features,Laser-engrav,CDS26-B-4.1,probable,S-KY-DRIVE-ID-CARDS
+KY,Kentucky laser-engraved Personal ID card (REAL ID / Standard),,material,laser engrav,CDS26-B-4.1,probable,S-KY-DRIVE-ID-CARDS
+OK,2026 redesigned OK polycarbonate driver license,2026-02-17,key_front_features,Laser-engrav,CDS26-B-4.1,probable,S-OK-SOK-MODERNIZATION-2026
+OK,2026 redesigned OK polycarbonate driver license,2026-02-17,key_front_features,clear window,CDS26-B-1.5,probable,S-OK-SOK-MODERNIZATION-2026
+OK,2026 redesigned OK polycarbonate driver license,2026-02-17,key_front_features,microprint,CDS26-B-2.4,exact,S-OK-SOK-MODERNIZATION-2026
+UT,2021 redesigned UT driver license (Angels Landing / Delicate Arch),2021-06,key_front_features,ghost portrait,CDS26-B-4.13,exact,S-UT-DPS-REDESIGN-2021
+UT,2021 redesigned UT driver license (Angels Landing / Delicate Arch),2021-06,key_front_features,laser-engrav,CDS26-B-4.1,probable,S-UT-DPS-REDESIGN-2021
+UT,2021 redesigned UT driver license (Angels Landing / Delicate Arch),2021-06,key_front_features,optically variable,CDS26-B-4.7,probable,S-UT-DPS-REDESIGN-2021
+UT,2021 redesigned UT driver license (Angels Landing / Delicate Arch),2021-06,material,ghost image,CDS26-B-4.13,exact,S-UT-DPS-REDESIGN-2021
+UT,2021 redesigned UT driver license (Angels Landing / Delicate Arch),2021-06,material,laser engrav,CDS26-B-4.1,probable,S-UT-DPS-REDESIGN-2021
+UT,2021 redesigned UT identification card,2021-06,key_front_features,guilloche,CDS26-B-2.2,exact,S-UT-DPS-REALID-2025
+UT,2021 redesigned UT identification card,2021-06,key_front_features,ghost portrait,CDS26-B-4.13,exact,S-UT-DPS-REALID-2025
+UT,2021 redesigned UT identification card,2021-06,material,ghost image,CDS26-B-4.13,exact,S-UT-DPS-REALID-2025
+UT,2021 redesigned UT identification card,2021-06,material,laser engrav,CDS26-B-4.1,probable,S-UT-DPS-REALID-2025
+AR,Arkansas Class D driver license (REAL ID / standard),2016-10,key_front_features,ghost portrait,CDS26-B-4.13,exact,S-AR-DFA-REALID-2026
+AR,Arkansas Class D driver license (REAL ID / standard),2016-10,key_front_features,guilloche,CDS26-B-2.2,exact,S-AR-DFA-REALID-2026
+MS,Mississippi Class R driver license (REAL ID Gold Star),,key_front_features,ghost portrait,CDS26-B-4.13,exact,S-MS-DPS-CLASSR
+HI,2026 redesigned Hawaii polycarbonate driver license,2026-07-23,key_front_features,Laser-engrav,CDS26-B-4.1,probable,S-HI-HONOLULU-NEWDESIGN-2026
+HI,2026 redesigned Hawaii polycarbonate driver license,2026-07-23,key_front_features,raised,CDS26-B-4.9,probable,S-HI-HONOLULU-NEWDESIGN-2026
+HI,2026 redesigned Hawaii polycarbonate driver license,2026-07-23,key_front_features,rainbow,CDS26-B-2.6,exact,S-HI-HONOLULU-NEWDESIGN-2026
+HI,2026 redesigned Hawaii polycarbonate driver license,2026-07-23,key_front_features,ghost portrait,CDS26-B-4.13,exact,S-HI-HONOLULU-NEWDESIGN-2026
+HI,2026 redesigned Hawaii polycarbonate driver license,2026-07-23,key_front_features,translucent window,CDS26-B-1.5,probable,S-HI-HONOLULU-NEWDESIGN-2026
+HI,2026 redesigned Hawaii polycarbonate state ID card,2026-07-23,key_front_features,laser-engrav,CDS26-B-4.1,probable,S-HI-HONOLULU-STATEID
+HI,2026 redesigned Hawaii polycarbonate state ID card,2026-07-23,key_front_features,rainbow,CDS26-B-2.6,exact,S-HI-HONOLULU-STATEID
+HI,2026 redesigned Hawaii polycarbonate state ID card,2026-07-23,key_front_features,ghost portrait,CDS26-B-4.13,exact,S-HI-HONOLULU-STATEID
+HI,2026 redesigned Hawaii polycarbonate state ID card,2026-07-23,key_front_features,translucent ghost portrait window,CDS26-B-1.5,probable,S-HI-HONOLULU-STATEID
+NH,2025 redesigned NH driver license (purple lilac / Old Man of the Mountain),2025-01-23,key_front_features,ghost portrait,CDS26-B-4.13,exact,S-NH-DMV-NEWDESIGN-2025
+NH,2025 redesigned NH driver license (purple lilac / Old Man of the Mountain),2025-01-23,key_front_features,translucent window,CDS26-B-1.5,probable,S-NH-DMV-NEWDESIGN-2025
+NH,2025 redesigned NH driver license (purple lilac / Old Man of the Mountain),2025-01-23,key_front_features,guilloche,CDS26-B-2.2,exact,S-NH-DMV-NEWDESIGN-2025

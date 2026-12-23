@@ -17,6 +17,9 @@ on:
       - 'data/aamva_versions.csv'
       - 'data/issuer_signatures.csv'
       - 'data/observations.csv'
+      - 'data/**'
+      - 'demo/**'
+      - 'scripts/**'
   workflow_dispatch:
 
 permissions:
